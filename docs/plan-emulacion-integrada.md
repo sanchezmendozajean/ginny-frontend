@@ -95,6 +95,7 @@ app/src/main/java/com/ginny/frontend/emulation/
 ├── EmulationActivity.kt     # Activity inmersiva: GLRetroView + overlay de Compose (menú de pausa)
 ├── EmulationViewModel.kt    # Estado: Running | Pausing | Paused(menu/submenú) | Resuming; slots; shader
 ├── InternalCore.kt          # Catálogo de cores integrados (id, nombre, .so, sistemas)
+├── CoreRepository.kt        # Resuelve la ruta del core (importado > incluido), importa desde carpeta y valida (5.3.1)
 ├── RomLoader.kt             # Resuelve la URI SAF del ROM a algo que el core pueda abrir
 ├── SaveStateRepository.kt   # Slots: estado + miniatura + metadatos
 ├── RetroPadMapping.kt       # Mapeo keycode físico -> botón RetroPad, por sistema (y opcional por juego)
@@ -127,6 +128,57 @@ app/src/main/java/com/ginny/frontend/emulation/
   `internalCores` + `defaultInternalCoreId`.
 - En Configuración > Sistemas, cuando el emulador elegido es Ginny, se muestra el selector de core integrado (igual que
   hoy con los cores de RetroArch).
+
+### 5.3.1 Importar cores desde una carpeta (actualizar cores)
+
+Pedido de Pols: que el usuario pueda **actualizar sus cores** sin esperar una versión nueva del APK.
+
+**Flujo:**
+- Nueva sección **Configuración > Cores**, con el estilo de las otras secciones de `SettingsModal`.
+- Botón **«Importar cores desde carpeta…»**: abre el selector de carpeta de SAF (`ACTION_OPEN_DOCUMENT_TREE`), igual
+  que la Carpeta de ROMs.
+- La app escanea la carpeta (no hace falta que sea recursivo) buscando cores compatibles con los sistemas del catálogo
+  y muestra el resultado: «Encontrados: mGBA (nuevo), Snes9x (nuevo); ignorados: 3 archivos».
+- Al confirmar, **copia** los cores encontrados a la carpeta privada de la app y desde entonces los usa siempre desde
+  ahí. La carpeta de origen no se vuelve a leer: puede borrarse o desconectarse sin que pase nada.
+
+**Por qué copiar (no es opcional):** Android no permite cargar código nativo (`dlopen`) desde el almacenamiento
+compartido ni desde URIs de SAF, porque esos volúmenes se montan sin permiso de ejecución. Sí se permite desde el
+almacenamiento interno privado de la app. Por eso hay que copiar a `filesDir/cores/` (no a `getExternalFilesDir`).
+Es lo mismo que hace RetroArch con los cores que descarga.
+
+**Qué cuenta como core compatible:**
+1. El nombre del archivo coincide con un `soFileName` del catálogo de cores integrados (`InternalCore` /
+   `internalCores`), por ejemplo `mgba_libretro_android.so`. Acepta también el `.so.zip` del buildbot de libretro:
+   descomprímelo en memoria o en `cacheDir` y valida el `.so` de dentro.
+2. Es un ELF de 64 bits para ARM64: cabecera `\x7FELF`, clase 64 bits, `e_machine == 0xB7` (AArch64). Así se
+   descartan cores de 32 bits o de PC con el mismo nombre.
+3. Cualquier otro archivo se ignora y se lista como «ignorado», con el motivo (nombre desconocido, arquitectura
+   distinta…).
+
+**Dónde y cómo se guarda:**
+- `filesDir/cores/<soFileName>`. Copia a un archivo temporal y luego renombra, para no dejar un core a medias si
+  algo falla.
+- Metadatos en `filesDir/cores/cores.json` (o en DataStore): por core, nombre del archivo de origen, fecha de
+  importación, tamaño y SHA-256.
+
+**Qué core se usa (resolución):**
+- Si hay uno importado en `filesDir/cores/`, se usa ese; si no, el incluido en el APK (`nativeLibraryDir`).
+- La sección Cores muestra cada core del catálogo con su origen («Incluido en Ginny» / «Importado el 10/12/2026») y
+  la opción **«Volver al incluido»** (borra la copia importada).
+- Si la versión del core se puede leer (`retro_get_system_info`, si LibretroDroid lo expone), muéstrala. Si no, el
+  SHA-256 corto basta para distinguir versiones.
+
+**Seguridad ante un core roto:**
+- Un core importado puede fallar al cargar o cerrar el proceso. Si `EmulationActivity` no llega a arrancar el juego
+  con un core importado, al volver a Ginny se ofrece «Este core importado falló. ¿Volver al incluido?».
+  Una forma simple: marcar en DataStore «arrancando con core importado X» antes de cargar y borrarlo cuando el primer
+  frame se dibuja; si al abrir Ginny la marca sigue ahí, hubo un fallo.
+- Un save state se guarda con el SHA-256 del core que lo creó (en `slotN.json`). Al cargarlo con otro core, se avisa
+  antes (un estado de otra versión puede no cargar).
+
+**Más adelante (no ahora):** que la sección Cores también permita importar cores de sistemas nuevos sin tocar el
+código. Hoy solo se aceptan los del catálogo.
 
 ### 5.4 Archivos: ROM, saves, estados
 
@@ -266,7 +318,11 @@ Cada fase termina con: compila, se probó en el dispositivo (Odin 2 Portal), y s
 **Fase 4: resto de cores del MVP.**
 - FCEUmm, Snes9x, Gambatte, Genesis Plus GX. `internalCores` en `SystemCatalog`, selector en Configuración >
   Sistemas, `.zip` (sección 5.4).
-- **Aceptación:** un juego de cada sistema del MVP abre, se juega, guarda y carga estado.
+- Configuración > Cores: importar desde carpeta, resolución importado > incluido, «Volver al incluido», detección
+  de core roto (sección 5.3.1).
+- **Aceptación:** un juego de cada sistema del MVP abre, se juega, guarda y carga estado. Importar desde una carpeta
+  un core más nuevo del buildbot (y un `.so` de 32 bits como prueba negativa, que debe ignorarse) funciona, y «Volver
+  al incluido» deja todo como estaba.
 
 **Fase 5: «instalar y jugar».**
 - Que «Ginny (integrado)» sea el emulador por defecto de los sistemas del MVP (los usuarios que ya eligieron otro lo
