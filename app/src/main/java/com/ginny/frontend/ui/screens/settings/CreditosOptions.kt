@@ -40,6 +40,10 @@ private val Libraries = listOf(
     Credit("Haze", "Apache License 2.0", "Chris Banes"),
 )
 
+private val Emulation = listOf(
+    Credit("LibretroDroid", "GNU GPL-3.0", "Filippo Scognamiglio"),
+)
+
 /**
  * Sección Créditos: a quién se debe la música, los efectos, los datos y el arte descargados, la
  * tipografía y las bibliotecas. Es solo lectura. Al agregar un recurso de terceros, se agrega aquí y
@@ -54,6 +58,7 @@ fun CreditosOptions() {
         CreditGroup("Datos y arte de los juegos", DataAndArt)
         CreditGroup("Tipografía", Fonts)
         CreditGroup("Bibliotecas", Libraries)
+        CreditGroup("Emulación integrada", Emulation)
         Text(
             text = "Gracias a quienes mantienen estos recursos y servicios abiertos para la comunidad.",
             fontFamily = GinnyFont,

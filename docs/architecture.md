@@ -1,5 +1,11 @@
 # Arquitectura — Ginny Frontend
 
+> **Nota (2026-12-10):** el proyecto Android cambió de licencia, de **MIT a GPL-3.0**, para ser compatible con
+> LibretroDroid (GPL-3.0) y con los cores de libretro de la emulación integrada (ver
+> [plan-emulacion-integrada.md](plan-emulacion-integrada.md)). `LICENSE` contiene el texto de la GPL-3.0; los textos
+> de LibretroDroid y de cada core incluido en el APK están en `licenses/` y en Configuración → Créditos. El
+> repositorio desktop y Ginny Assets Manager no cambian de licencia.
+
 > **Nota (2026-10-13):** `ginny.cfg` ya no guarda la carpeta de ROMs, las carpetas de ROMs por sistema ni `lastScanAt`
 > (son de cada dispositivo; ver `DEVICE_LOCAL_KEYS` en `GinnyConfigRepository`). Sí guarda `themeMode` y `favorites`, y
 > conserva las claves desconocidas al reescribirse.
