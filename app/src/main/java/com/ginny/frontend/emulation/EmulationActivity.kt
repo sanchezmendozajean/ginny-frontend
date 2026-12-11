@@ -2,6 +2,7 @@ package com.ginny.frontend.emulation
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -9,13 +10,17 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,50 +31,95 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.ginny.frontend.GinnyApplication
+import com.ginny.frontend.audio.SoundManager
+import com.ginny.frontend.data.ButtonMapping
+import com.ginny.frontend.data.LogicalButton
+import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.GameEntry
 import com.ginny.frontend.data.model.SystemCatalog
 import com.ginny.frontend.data.model.SystemId
+import com.ginny.frontend.emulation.ui.PauseOverlay
+import com.ginny.frontend.ui.components.LocalButtonLayout
+import com.ginny.frontend.ui.theme.GinnyTheme
+import com.ginny.frontend.ui.util.LocalSoundManager
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 
 /**
- * Pantalla de juego de la emulación integrada (fase 1): una [GLRetroView] (LibretroDroid) a pantalla completa con el
- * core de libretro que viene en el APK. Lee el ROM por SAF, carga/guarda la SRAM del juego y reenvía el gamepad.
+ * Pantalla de juego de la emulación integrada: una [GLRetroView] (LibretroDroid) a pantalla completa con el core de
+ * libretro que viene en el APK, y encima el menú de pausa de Ginny ([PauseOverlay]).
  *
- * Provisional hasta la fase 2 (menú de pausa): se sale con el botón Atrás del sistema, con el botón Mode (si el
- * dispositivo lo envía) o manteniendo Select + Start un segundo.
- *
- * La emulación es propia de esta Activity: [GLRetroView] se enlaza a su ciclo de vida (crear/pausar/reanudar/destruir
- * el core). Por eso la SRAM se guarda en [onPause] **antes** de `super.onPause()`: con la vista ya pausada, el hilo
- * de emulación no atiende la petición y `serializeSRAM` se quedaría esperando.
+ * - **Entrada**: con el juego en marcha, el gamepad va al core (mapeo fijo RetroPad; la fase 3 lo hará configurable).
+ *   Con el menú abierto no llega nada al core: las teclas navegan la interfaz con el `ButtonMapping` de Ginny.
+ * - **Pausa**: Select + Start a la vez (o el botón Mode, o Atrás). Se congela la emulación, se silencia el audio y se
+ *   captura el frame para la miniatura del save state. LibretroDroid 0.14.0 no tiene un «pausar» público: se usa
+ *   `frameSpeed = 0` (el hilo de dibujo sigue vivo, no se ejecuta ningún frame del core y se repinta el último), así
+ *   serializar estados y capturar siguen funcionando. Ver docs/architecture.md.
+ * - **SRAM**: se guarda en [onPause] **antes** de `super.onPause()`: con la vista ya pausada, el hilo de emulación no
+ *   atiende `serializeSRAM` y la llamada se bloquearía.
  */
-class EmulationActivity : ComponentActivity() {
+class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
+
+    private val vm: EmulationViewModel by viewModels()
+    private lateinit var sound: SoundManager
+    private var buttonMapping: ButtonMapping = ButtonMapping.DEFAULT
 
     private var retroView by mutableStateOf<GLRetroView?>(null)
 
-    /** True cuando el core ya dibujó su primer frame: antes no hay juego cargado y no se puede pedir la SRAM. */
+    /** True cuando el core ya dibujó su primer frame: antes no hay juego cargado y no se puede pedir estado ni SRAM. */
     @Volatile private var gameReady = false
     private var sramFile: File? = null
+    private var saveStates: SaveStateRepository? = null
+    private var coreId = ""
+
+    /** La emulación está congelada por nuestra pausa (frameSpeed 0 + audio apagado). */
+    private var emulationPaused = false
+    private var pauseOnResume = false
+
+    /** Captura del frame del instante de la pausa: es la miniatura del estado que se guarde. */
+    @Volatile private var pendingShot: Bitmap? = null
 
     private val handler = Handler(Looper.getMainLooper())
-    private var selectDown = false
-    private var startDown = false
-    private val exitHoldRunnable = Runnable { finish() }
+    private val hotkey = PauseHotkey()
+
+    /** Teclas RetroPad que se enviaron al core y siguen pulsadas (para soltarlas al pausar). */
+    private val pressedRetroKeys = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
+
+        val container = (application as GinnyApplication).container
+        // Solo efectos de sonido del menú: la música de Ginny no debe sonar durante el juego.
+        sound = SoundManager(this, container.settingsRepository, container.musicRepository, lifecycleScope, withMusic = false)
+        sound.start()
+        vm.sound = sound
+        vm.actions = this
+        vm.gameTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        lifecycleScope.launch { container.settingsRepository.buttonMapping.collect { buttonMapping = it } }
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = finish()
+            override fun handleOnBackPressed() {
+                if (vm.shown) vm.onBack() else pauseGame()
+            }
         })
+
         setContent {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                retroView?.let { view -> AndroidView(factory = { view }, modifier = Modifier.fillMaxSize()) }
+            GinnyTheme(settingsRepository = container.settingsRepository) {
+                val layout by container.settingsRepository.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
+                CompositionLocalProvider(LocalButtonLayout provides layout, LocalSoundManager provides sound) {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        retroView?.let { view -> AndroidView(factory = { view }, modifier = Modifier.fillMaxSize()) }
+                        PauseOverlay(vm = vm, onHidden = ::onOverlayHidden)
+                    }
+                }
             }
         }
         startGame()
@@ -89,16 +139,21 @@ class EmulationActivity : ComponentActivity() {
             fail("El core ${core.displayName} no está incluido en esta versión de Ginny")
             return
         }
+        coreId = core.id
 
+        val gameBase = romFileName.substringBeforeLast('.')
         val saves = File(getExternalFilesDir(null), "saves/${systemId.folderName}").apply { mkdirs() }
         val system = File(getExternalFilesDir(null), "bios").apply { mkdirs() }
-        val sram = File(saves, "${romFileName.substringBeforeLast('.')}.srm")
+        val sram = File(saves, "$gameBase.srm")
         sramFile = sram
+        saveStates = SaveStateRepository(File(getExternalFilesDir(null), "states/${systemId.folderName}/$gameBase"))
 
         lifecycleScope.launch {
             val prepared = runCatching {
                 withContext(Dispatchers.IO) {
                     val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
+                    vm.currentCoreSha = sha256(corePath)
+                    saveStates?.list()?.let { vm.slots = it }
                     rom to sram.takeIf { it.isFile }?.readBytes()
                 }
             }
@@ -132,44 +187,153 @@ class EmulationActivity : ComponentActivity() {
         finish()
     }
 
-    // --- Entrada: gamepad → RetroPad ------------------------------------------------------------------------
+    // --- Pausa --------------------------------------------------------------------------------------------------
+
+    /**
+     * Congela el juego en este instante, toma la captura y muestra el menú. [captureDelayMs] > 0 espera un poco antes
+     * de capturar (al volver de segundo plano la superficie tarda en dibujar el primer frame).
+     */
+    private fun pauseGame(captureDelayMs: Long = 0) {
+        val view = retroView ?: return
+        if (!gameReady || vm.shown) return
+        releaseInputs(view)
+        emulationPaused = true
+        view.frameSpeed = 0
+        view.audioEnabled = false
+        pendingShot = null
+        if (captureDelayMs > 0) handler.postDelayed({ captureFrame(view) }, captureDelayMs) else captureFrame(view)
+        vm.open()
+        sound.playOpenModalSound()
+        lifecycleScope.launch {
+            saveStates?.let { repo -> vm.slots = withContext(Dispatchers.IO) { repo.list() } }
+        }
+    }
+
+    /** Reanuda cuando el juego ya está visible otra vez (lo llama el overlay al terminar la animación de salida). */
+    private fun onOverlayHidden() {
+        if (!emulationPaused || vm.shown) return
+        val view = retroView ?: return
+        emulationPaused = false
+        view.frameSpeed = 1
+        view.audioEnabled = true
+    }
+
+    /** Suelta todo lo que el core crea pulsado, para que el juego no se quede con un botón «atascado» al pausar. */
+    private fun releaseInputs(view: GLRetroView) {
+        pressedRetroKeys.forEach { view.sendKeyEvent(KeyEvent.ACTION_UP, it, 0) }
+        pressedRetroKeys.clear()
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f, 0)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, 0)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, 0f, 0f, 0)
+    }
+
+    /** Copia la superficie del juego (sin el menú) a un bitmap a la mitad de resolución. */
+    private fun captureFrame(view: GLRetroView) {
+        if (view.width <= 0 || view.height <= 0) return
+        val bitmap = Bitmap.createBitmap(view.width / 2, view.height / 2, Bitmap.Config.ARGB_8888)
+        runCatching {
+            PixelCopy.request(view, bitmap, { result -> if (result == PixelCopy.SUCCESS) pendingShot = bitmap }, handler)
+        }.onFailure { Log.w(TAG, "No se pudo capturar el frame", it) }
+    }
+
+    // --- Acciones del menú (EmulationViewModel.Actions) -------------------------------------------------------------
+
+    override fun saveToSlot(index: Int) {
+        val view = retroView ?: return
+        val repo = saveStates ?: return
+        val sha = vm.currentCoreSha
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.Default) {
+                runCatching { repo.write(index, view.serializeState(), pendingShot, coreId, sha) }
+                    .onFailure { Log.e(TAG, "No se pudo guardar el estado", it) }
+                    .isSuccess
+            }
+            vm.slots = withContext(Dispatchers.IO) { repo.list() }
+            vm.showMessage(if (ok) "Guardado en slot $index" else "No se pudo guardar el estado")
+        }
+    }
+
+    override fun loadSlot(index: Int) {
+        val view = retroView ?: return
+        val repo = saveStates ?: return
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.Default) {
+                val bytes = repo.readState(index) ?: return@withContext false
+                runCatching { view.unserializeState(bytes) }
+                    .onFailure { Log.e(TAG, "No se pudo cargar el estado", it) }
+                    .getOrDefault(false)
+            }
+            if (ok) vm.close() else vm.showMessage("No se pudo cargar el estado")
+        }
+    }
+
+    override fun exitGame(saveState: Boolean) {
+        val view = retroView
+        val repo = saveStates
+        if (!saveState || view == null || repo == null) {
+            finish()
+            return
+        }
+        val sha = vm.currentCoreSha
+        lifecycleScope.launch {
+            withContext(Dispatchers.Default) {
+                runCatching { repo.write(SaveStateRepository.AUTO_INDEX, view.serializeState(), pendingShot, coreId, sha) }
+                    .onFailure { Log.e(TAG, "No se pudo guardar el estado de salida", it) }
+            }
+            finish()
+        }
+    }
+
+    // --- Entrada ------------------------------------------------------------------------------------------------
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val view = retroView
         val code = event.keyCode
+        val down = event.action == KeyEvent.ACTION_DOWN
 
         if (code == KeyEvent.KEYCODE_BUTTON_MODE) {
-            if (event.action == KeyEvent.ACTION_DOWN) finish()
+            if (down && !vm.shown) pauseGame()
             return true
         }
-        if (code == KeyEvent.KEYCODE_BUTTON_SELECT || code == KeyEvent.KEYCODE_BUTTON_START) {
-            val down = event.action == KeyEvent.ACTION_DOWN
-            if (code == KeyEvent.KEYCODE_BUTTON_SELECT) selectDown = down else startDown = down
-            handler.removeCallbacks(exitHoldRunnable)
-            if (selectDown && startDown) handler.postDelayed(exitHoldRunnable, EXIT_HOLD_MS)
-        }
+        if (code !in GAMEPAD_KEYS) return super.dispatchKeyEvent(event)
 
-        if (view != null && code in GAMEPAD_KEYS) {
-            if (event.repeatCount == 0) {
-                val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
-                view.sendKeyEvent(event.action, toRetroPadKey(code), port)
+        val hotkeyCompleted = hotkey.onKey(code, down)
+
+        if (vm.shown) {
+            // Menú abierto: nada llega al core; las teclas navegan la interfaz de Ginny.
+            if (down) {
+                val button = buttonMapping.buttonForKeyCode(code)
+                val isDpad = button == LogicalButton.DPAD_UP || button == LogicalButton.DPAD_DOWN ||
+                    button == LogicalButton.DPAD_LEFT || button == LogicalButton.DPAD_RIGHT
+                if (button != null && (event.repeatCount == 0 || isDpad)) vm.onButton(button)
             }
             return true
         }
-        return super.dispatchKeyEvent(event)
+        if (hotkeyCompleted) {
+            // La tecla que completa la combinación no se envía al core; la primera ya se envió y pauseGame() la suelta.
+            pauseGame()
+            return true
+        }
+        val view = retroView ?: return true
+        if (event.repeatCount == 0) {
+            val retroKey = toRetroPadKey(code)
+            val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
+            if (down) pressedRetroKeys.add(retroKey) else pressedRetroKeys.remove(retroKey)
+            view.sendKeyEvent(event.action, retroKey, port)
+        }
+        return true
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        val view = retroView
         val isJoystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
-        if (view != null && isJoystick && event.action == MotionEvent.ACTION_MOVE) {
+        if (!isJoystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
+        val view = retroView
+        if (view != null && !vm.shown) {
             val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), port)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), port)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), port)
-            return true
         }
-        return super.dispatchGenericMotionEvent(event)
+        return true
     }
 
     // --- Ciclo de vida y pantalla ---------------------------------------------------------------------------
@@ -186,10 +350,26 @@ class EmulationActivity : ComponentActivity() {
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Si la app pasó a segundo plano con el juego en marcha, al volver se muestra el menú de pausa.
+        if (pauseOnResume) {
+            pauseOnResume = false
+            pauseGame(captureDelayMs = 300)
+        }
+    }
+
     override fun onPause() {
-        handler.removeCallbacks(exitHoldRunnable)
         saveSram() // antes de super.onPause(): ver la nota de la clase
+        if (gameReady && !vm.shown && !isFinishing) pauseOnResume = true
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        vm.actions = null
+        sound.release()
+        super.onDestroy()
     }
 
     override fun finish() {
@@ -212,12 +392,25 @@ class EmulationActivity : ComponentActivity() {
         }.onFailure { Log.e(TAG, "No se pudo guardar la SRAM", it) }
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     companion object {
         private const val TAG = "EmulationActivity"
         private const val EXTRA_SYSTEM = "ginny.system"
         private const val EXTRA_CORE = "ginny.core"
         private const val EXTRA_FILE_NAME = "ginny.romFileName"
-        private const val EXIT_HOLD_MS = 1000L
+        private const val EXTRA_TITLE = "ginny.title"
 
         /** Teclas de gamepad que se reenvían al core (las mismas que reconoce LibretroDroid). */
         private val GAMEPAD_KEYS = setOf(
@@ -230,8 +423,8 @@ class EmulationActivity : ComponentActivity() {
 
         /**
          * LibretroDroid espera el layout RetroPad, que tiene A/B y X/Y intercambiados respecto a Android (el botón
-         * de la derecha del mando es B en Android y A en RetroPad). Mapeo fijo de la fase 1; la fase 3 lo hace
-         * configurable ([RetroPadMapping] en el plan).
+         * de la derecha del mando es B en Android y A en RetroPad). Mapeo fijo; la fase 3 lo hace configurable
+         * ([RetroPadMapping] en el plan).
          */
         private fun toRetroPadKey(keyCode: Int): Int = when (keyCode) {
             KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
@@ -247,6 +440,7 @@ class EmulationActivity : ComponentActivity() {
                 putExtra(EXTRA_SYSTEM, game.systemId.name)
                 putExtra(EXTRA_CORE, coreId)
                 putExtra(EXTRA_FILE_NAME, game.romFileName)
+                putExtra(EXTRA_TITLE, game.displayName)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
     }

@@ -30,6 +30,8 @@ class SoundManager(
     private val settingsRepository: SettingsRepository,
     private val musicRepository: MusicRepository,
     private val scope: CoroutineScope,
+    /** false = solo efectos de sonido (la pantalla de juego integrada no debe sonar con la música de Ginny). */
+    private val withMusic: Boolean = true,
 ) {
     private val soundPool = SoundPool.Builder()
         .setMaxStreams(4)
@@ -72,6 +74,8 @@ class SoundManager(
                 musicPlayer?.setVolume(volume, volume)
             }
         }
+
+        if (!withMusic) return
 
         scope.launch {
             combine(

@@ -188,8 +188,8 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 
 ## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
 
-> Estado: **fase 1** (juego mínimo, solo GBA con mGBA). Las fases siguientes (menú de pausa, shaders y botones,
-> resto de cores, «instalar y jugar») están en el plan; esta sección se amplía al cerrar cada una.
+> Estado: **fase 2** (menú de pausa; solo GBA con mGBA). Las fases siguientes (shaders y botones, resto de cores,
+> «instalar y jugar») están en el plan; esta sección se amplía al cerrar cada una.
 
 Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
 (`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
@@ -217,10 +217,37 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda
   si el core llegó a dibujar un frame. BIOS opcionales: `getExternalFilesDir/bios/`.
 - **Entrada** (mapeo fijo, la fase 3 lo hará configurable): `dispatchKeyEvent`/`dispatchGenericMotionEvent` de la
-  Activity reenvían el gamepad al core, con A/B y X/Y intercambiados (layout RetroPad). Salida provisional: botón
-  Atrás, botón Mode (si el dispositivo lo envía) o Select + Start mantenidos 1 s.
+  Activity reenvían el gamepad al core, con A/B y X/Y intercambiados (layout RetroPad). Con el menú abierto no llega
+  nada al core: las teclas se traducen con el `ButtonMapping` de Ginny y navegan el menú.
 - **Música de fondo**: se pausa sola porque `MainActivity.onPause` ya llama a `pauseMusic()` al quedar detrás de
-  `EmulationActivity`, y se reanuda en su `onResume`.
+  `EmulationActivity`, y se reanuda en su `onResume`. La Activity crea su propio `SoundManager(withMusic = false)`
+  solo para los efectos del menú (`playOpenModalSound`, `playFocusSound`, `playActivateSound`, `playBackSound`).
+
+### Menú de pausa (fase 2)
+
+- **Hotkey**: Select + Start a la vez (`PauseHotkey`), el botón Mode si el dispositivo lo envía, o el botón Atrás del
+  sistema. La tecla que completa la combinación no se envía al core; la primera sí se envió y se «suelta» al pausar
+  (`releaseInputs`), igual que cualquier otro botón pulsado. Configurable en la fase 3.
+- **Cómo se pausa** (LibretroDroid 0.14.0 no tiene un `pause()` público en `GLRetroView`; su pausa va atada al ciclo de
+  vida): `frameSpeed = 0` + `audioEnabled = false`. El hilo GL sigue vivo y en cada frame ejecuta 0 veces
+  `retro_run()` y repinta el último frame; por eso `serializeState()` y la captura funcionan durante la pausa. Se
+  reanuda con `frameSpeed = 1` y el audio encendido, **después** de que termine el fundido de salida.
+- **Animación** (`PauseAnimation`, todas las constantes juntas): al pausar, el negro sube a `PAUSE_DIM_ALPHA = 0.82` en
+  200 ms y el menú aparece con fade de 150 ms cuando el fundido va por la mitad; al continuar, el menú sale en 100 ms,
+  el juego se aclara en 150 ms y entonces se reanuda. La capa es de Compose sobre la `GLRetroView` (el blur en vivo no
+  funciona sobre OpenGL).
+- **Estado**: `EmulationViewModel` es una máquina de estados pura (`PauseScreen`: Main, Load, SavePick, Exit) que recibe
+  botones lógicos de Ginny y pide al juego, vía `EmulationViewModel.Actions`, guardar / cargar / salir. La UI
+  (`emulation/ui/`: `PauseOverlay`, `LoadStateModal`, `ExitGameModal`) solo dibuja ese estado. No usa el cursor
+  `SettingsNav` de Configuración ni `GinnyButton`/`GinnyMenu` (dependen de la jerarquía de `GinnyApp`): copia su estilo
+  (tarjeta blanca al 90 %, fila resaltada con el acento al 15 %, píldoras).
+- **Save states** (`SaveStateRepository`): `getExternalFilesDir/states/<sistema>/<juego>/` con `<slot>.state`
+  (`serializeState()`), `<slot>.png` (miniatura capturada con `PixelCopy` en el instante exacto de la pausa, a la mitad
+  de resolución) y `<slot>.json` (fecha, core y SHA-256 del core). 6 slots + `auto`. «Guardar» usa el primer slot libre;
+  si los 6 están ocupados abre «Guardar en…» para elegir cuál reemplazar. Cargar un estado de otro SHA de core pide
+  confirmar con una segunda pulsación de A.
+- **Salir**: «¿Guardar el estado antes de salir?» Sí (guarda `auto` y sale), No, Cancelar. La SRAM del juego siempre se
+  guarda (en `onPause`). Si la app pasa a segundo plano con el juego en marcha, al volver se muestra el menú.
 - **Mismo proceso**: la Activity corre en el proceso de Ginny; si un core se cae, se cae la app. Mover
   `EmulationActivity` a un proceso propio (`android:process`) está pendiente de decidir (ver el resumen de la fase 1).
 
