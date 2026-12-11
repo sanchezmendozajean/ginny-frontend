@@ -1,5 +1,7 @@
 package com.ginny.frontend.data.model
 
+import com.ginny.frontend.BuildConfig
+
 /** External emulator app a system can be delegated to. Each maps to one [com.ginny.frontend.launch.LauncherStrategy]. */
 enum class EmulatorTarget(val displayName: String, val packageName: String) {
     // RetroArch ships as three separate, mutually-installable Android builds distributed from
@@ -38,7 +40,10 @@ enum class EmulatorTarget(val displayName: String, val packageName: String) {
     // "Replace" build flavor of https://github.com/AzaharPlus/AzaharPlus, which intentionally reuses
     // this id so frontends built against Azahar keep working; official Play Store listing "Azahar
     // Emulator" also ships under this id).
-    AZAHAR("Azahar", "io.github.lime3ds.android");
+    AZAHAR("Azahar", "io.github.lime3ds.android"),
+    // Emulador integrado en Ginny (LibretroDroid + cores de libretro dentro del APK, ver paquete
+    // `emulation/`). No es una app externa: su "paquete" es la propia Ginny.
+    GINNY("Ginny (integrado)", BuildConfig.APPLICATION_ID);
 
     companion object {
         /** Every RetroArch build variant — the three are separate installable apps, but share one

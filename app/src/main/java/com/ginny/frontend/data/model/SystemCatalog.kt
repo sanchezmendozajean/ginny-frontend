@@ -82,6 +82,7 @@ object SystemCatalog {
             displayName = "Game Boy Advance",
             romExtensions = setOf("gba", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,

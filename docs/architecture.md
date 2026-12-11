@@ -60,6 +60,8 @@ app/src/main/java/com/ginny/frontend/
 │   └── ButtonMapping.kt       # Mapeo lógico -> keycode físico remapeable
 ├── launch/                   # Patrón Strategy: un LauncherStrategy por emulador (RetroArch, Dolphin, melonDS,
 │                              # genérico por ACTION_VIEW) + GameLauncher (caso de uso)
+├── emulation/                # Emulación integrada (LibretroDroid, GPL-3.0): EmulationActivity, catálogo de cores
+│                              # integrados (InternalCore), RomLoader. Ver «Emulación integrada» más abajo
 ├── audio/SoundManager.kt     # SoundPool (foco / activar / volver) + MediaPlayer en loop (música de fondo)
 ├── system/BatteryObserver.kt # Heurística de batería no confiable (ver sección abajo)
 ├── util/SafUtils.kt
@@ -183,6 +185,44 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 - **Emulador no instalado**: cuando `LaunchResult.EmulatorNotInstalled` llega hasta `GamesScreen`, el modal del juego lo
   avisa y deja elegir otro emulador / core / package para ese sistema sin salir de la pantalla (los mismos controles de
   «Gestión de juegos»); `GamesViewModel` expone `settingsRepository` / `assetRepository` directamente.
+
+## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
+
+> Estado: **fase 1** (juego mínimo, solo GBA con mGBA). Las fases siguientes (menú de pausa, shaders y botones,
+> resto de cores, «instalar y jugar») están en el plan; esta sección se amplía al cerrar cada una.
+
+Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
+(`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
+defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para probarlo hay que elegir «Ginny
+(integrado)» en Configuración → Sistemas.
+
+- **Dependencia**: LibretroDroid `0.14.0` desde JitPack (`maven("https://jitpack.io")` limitado a su grupo en
+  `settings.gradle.kts`). Se verificó contra el código fuente de la 0.14.0: `GLRetroView(context, GLRetroViewData)`,
+  `GLRetroViewData.{coreFilePath, gameFileBytes, systemDirectory, savesDirectory, saveRAMState, shader}`,
+  `sendKeyEvent` / `sendMotionEvent`, `serializeState` / `unserializeState`, `serializeSRAM` / `unserializeSRAM`,
+  `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
+  (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
+- **Cores**: `.so` de arm64-v8a del buildbot de libretro en `app/src/main/jniLibs/arm64-v8a/` (hoy
+  `mgba_libretro_android.so`). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
+  `applicationInfo.nativeLibraryDir` sirva de ruta para `dlopen`. `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
+  otras ABI (no instala en emuladores x86 de Android Studio). Catálogo en `emulation/InternalCore.kt`.
+- **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
+  `EmulationActivity` con la URI del ROM como `data` y extras (sistema, core, nombre del archivo); `GameLauncher`
+  resuelve el core integrado (por ahora el primero del catálogo que soporta el sistema).
+- **ROM**: `RomLoader` lee la URI SAF con `contentResolver.openInputStream` y pasa los **bytes** al core
+  (`gameFileBytes`; opción A del plan, válida para mGBA porque no necesita ruta). Un `.zip` se descomprime en memoria
+  y se usa su primer archivo con extensión de ROM. Tope de 128 MB.
+- **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
+  `saveRAMState` al iniciar y se escribe (archivo temporal + renombrado) en `onPause`, **antes** de `super.onPause()`:
+  con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda
+  si el core llegó a dibujar un frame. BIOS opcionales: `getExternalFilesDir/bios/`.
+- **Entrada** (mapeo fijo, la fase 3 lo hará configurable): `dispatchKeyEvent`/`dispatchGenericMotionEvent` de la
+  Activity reenvían el gamepad al core, con A/B y X/Y intercambiados (layout RetroPad). Salida provisional: botón
+  Atrás, botón Mode (si el dispositivo lo envía) o Select + Start mantenidos 1 s.
+- **Música de fondo**: se pausa sola porque `MainActivity.onPause` ya llama a `pauseMusic()` al quedar detrás de
+  `EmulationActivity`, y se reanuda en su `onResume`.
+- **Mismo proceso**: la Activity corre en el proceso de Ginny; si un core se cae, se cae la app. Mover
+  `EmulationActivity` a un proceso propio (`android:process`) está pendiente de decidir (ver el resumen de la fase 1).
 
 ## Gestión de juegos (modal del juego)
 

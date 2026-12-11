@@ -41,6 +41,10 @@ android {
         versionCode = 3
         versionName = "0.2.1"
 
+        // Los cores de la emulación integrada son solo arm64-v8a (app/src/main/jniLibs). Sin este filtro
+        // el APK también llevaría los .so de LibretroDroid para otras ABI, donde no habría core.
+        ndk { abiFilters += "arm64-v8a" }
+
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", scrapperProperties.getProperty("screenscraper.devId", "").asBuildConfigString())
         buildConfigField("String", "SCREENSCRAPER_DEV_PASSWORD", scrapperProperties.getProperty("screenscraper.devPassword", "").asBuildConfigString())
     }
@@ -85,6 +89,9 @@ android {
     }
 
     packaging {
+        // Android extrae los .so a disco (applicationInfo.nativeLibraryDir): los cores de libretro se
+        // cargan con dlopen por ruta de archivo, no desde dentro del APK.
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -142,6 +149,9 @@ dependencies {
     // Serie 0.7.x = la compatible con Compose 1.6 / Kotlin 1.9. Blur real en API 31+; en 29-30
     // cae a un tinte translúcido sin desenfoque.
     implementation("dev.chrisbanes.haze:haze:0.7.3")
+
+    // Emulación integrada (GPL-3.0). Versión 0.14.0 = la última publicada en JitPack (2026-05); API GLRetroView.
+    implementation("com.github.Swordfish90:LibretroDroid:0.14.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

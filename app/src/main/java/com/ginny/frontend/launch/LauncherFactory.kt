@@ -16,6 +16,7 @@ object LauncherFactory {
         EmulatorTarget.CEMU to CemuLauncher(),
         EmulatorTarget.MELONDS to MelonDSLauncher(),
         EmulatorTarget.AZAHAR to AzaharLauncher(),
+        EmulatorTarget.GINNY to InternalLauncher(),
     )
 
     fun forEmulator(emulator: EmulatorTarget): LauncherStrategy =

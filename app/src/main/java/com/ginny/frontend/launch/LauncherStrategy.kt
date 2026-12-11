@@ -22,6 +22,8 @@ private fun Context.findActivity(): Activity? {
 data class LaunchRequest(
     val game: GameEntry,
     val retroArchCoreSoFileName: String? = null,
+    /** Id del core integrado ([com.ginny.frontend.emulation.InternalCore.id]), solo para [EmulatorTarget.GINNY]. */
+    val internalCoreId: String? = null,
 )
 
 sealed interface LaunchResult {
@@ -31,8 +33,9 @@ sealed interface LaunchResult {
 }
 
 /**
- * One implementation per external emulator app. Each system delegates emulation entirely to the
- * matching strategy via an explicit Intent — this app never runs emulation itself.
+ * One implementation per emulator. Casi todos son apps externas a las que se delega con un Intent
+ * explícito; la excepción es [InternalLauncher], que abre la `EmulationActivity` de la propia Ginny
+ * (emulación integrada, LibretroDroid).
  */
 interface LauncherStrategy {
     val emulator: EmulatorTarget
