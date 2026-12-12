@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** One line of the scan-progress modal: a system that finished scanning and how many games it had. */
-data class ScanProgressEntry(val systemDisplayName: String, val gameCount: Int)
+data class ScanProgressEntry(val systemDisplayName: String, val gameCount: Int, val systemId: SystemId)
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -72,7 +72,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 val userUri = settings.userFolderUri.first()
                 val games = container.romRepository.scanAllSystems(romUri?.let(Uri::parse), userUri?.let(Uri::parse), overrides) { definition, systemGames ->
                     if (systemGames.isNotEmpty()) {
-                        _scanProgress.value = _scanProgress.value + ScanProgressEntry(definition.displayName, systemGames.size)
+                        _scanProgress.value = _scanProgress.value + ScanProgressEntry(definition.displayName, systemGames.size, definition.id)
                     }
                 }
                 container.gameIndexRepository.replaceAll(games)

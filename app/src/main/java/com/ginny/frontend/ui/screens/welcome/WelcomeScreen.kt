@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ginny.frontend.data.ButtonMapping
 import com.ginny.frontend.data.LogicalButton
+import com.ginny.frontend.data.model.EmulatorTarget
+import com.ginny.frontend.emulation.InternalCore
+import com.ginny.frontend.emulation.InternalCores
 import com.ginny.frontend.ui.components.Container
 import com.ginny.frontend.ui.components.settings.GinnyButton
 import com.ginny.frontend.ui.components.settings.LocalSettingsNav
@@ -59,7 +63,11 @@ import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import com.ginny.frontend.ui.util.LocalSoundManager
 import com.ginny.frontend.ui.util.appContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** En qué paso de la bienvenida se está. */
 private enum class WelcomePhase {
@@ -71,6 +79,9 @@ private enum class WelcomePhase {
 
     /** El escaneo terminó sin encontrar ningún juego. */
     NoGames,
+
+    /** Hay juegos que se juegan con Ginny (integrado) y faltan sus cores: se ofrece descargarlos. */
+    Cores,
 }
 
 /**
@@ -81,6 +92,9 @@ private enum class WelcomePhase {
  *    selectores de Configuración > Carpetas, y un botón **Continuar** que se habilita al tenerlas.
  * 2. **Escaneo**: Continuar limpia el contenido, escanea la biblioteca y va mostrando los sistemas
  *    que encuentra. Al terminar con juegos, la bienvenida se retira y aparece la interfaz de siempre.
+ *
+ * 3. **Cores**: si la biblioteca tiene sistemas que Ginny juega con sus cores integrados y esos cores no están
+ *    instalados (no vienen en el APK), ofrece descargarlos ahora o más tarde (al abrir el primer juego).
  *
  * Se muestra mientras falten carpetas o el escaneo inicial no haya terminado (ver `GinnyApp` y
  * [com.ginny.frontend.data.SettingsRepository.welcomePending]). Con el mando: la cruceta mueve el
@@ -105,6 +119,8 @@ fun WelcomeScreen(
     val scanProgress by viewModel.scanProgress.collectAsState()
 
     var phase by remember { mutableStateOf(WelcomePhase.Folders) }
+    val coreRepository = appContainer.coreRepository
+    var missingCores by remember { mutableStateOf<List<InternalCore>>(emptyList()) }
     // Mismo criterio que "Escanear" en Configuración > Carpetas: la de Usuario y alguna carpeta de ROMs.
     val canContinue = userFolder != null && (romFolder != null || romOverrides.isNotEmpty())
 
@@ -120,10 +136,19 @@ fun WelcomeScreen(
         when {
             job.isCancelled -> phase = WelcomePhase.Folders // "Detener" desde Configuración
             viewModel.scanProgress.value.isEmpty() -> phase = WelcomePhase.NoGames
-            else -> settings.setWelcomePending(false)
+            else -> {
+                // ¿Qué cores integrados necesita esta biblioteca y aún no están en el dispositivo?
+                missingCores = viewModel.scanProgress.value.mapNotNull { entry ->
+                    if (settings.emulatorFor(entry.systemId).first() != EmulatorTarget.GINNY) return@mapNotNull null
+                    (settings.internalCoreFor(entry.systemId).first() ?: InternalCores.defaultFor(entry.systemId))
+                        ?.takeIf { !coreRepository.isInstalled(it) }
+                }.distinctBy { it.id }
+                if (missingCores.isEmpty()) settings.setWelcomePending(false) else phase = WelcomePhase.Cores
+            }
         }
     }
 
+    val scope = rememberCoroutineScope()
     val nav = rememberModalNav()
     val buttonMapping by settings.buttonMapping.collectAsState(initial = ButtonMapping.DEFAULT)
     nav.buttonMapping = buttonMapping
@@ -151,7 +176,7 @@ fun WelcomeScreen(
             nav.leave()
         } else {
             delay(150)
-            nav.enter()
+            nav.enter(last = phase == WelcomePhase.Cores) // en Cores, el cursor empieza en «Descargar ahora»
         }
     }
 
@@ -197,6 +222,11 @@ fun WelcomeScreen(
                         )
                         WelcomePhase.Scanning -> ScanningStep(entries = scanProgress)
                         WelcomePhase.NoGames -> NoGamesStep(onBack = { phase = WelcomePhase.Folders })
+                        WelcomePhase.Cores -> CoresStep(
+                            cores = missingCores,
+                            install = { core -> coreRepository.installFromBuildbot(core) },
+                            onFinish = { scope.launch { settings.setWelcomePending(false) } },
+                        )
                     }
                 }
             }
@@ -331,6 +361,115 @@ private fun ScanningStep(entries: List<com.ginny.frontend.ui.screens.settings.Sc
                 )
             }
         }
+    }
+}
+
+/**
+ * Paso final cuando faltan cores: lista los que necesita la biblioteca y ofrece descargarlos ahora. [install] baja e
+ * instala uno (bloquea: se llama en `Dispatchers.IO`) y devuelve null si quedó instalado o el motivo del fallo.
+ * «Más tarde» (o terminar) llama a [onFinish]: los que falten se ofrecen al abrir el primer juego.
+ */
+@Composable
+private fun CoresStep(cores: List<InternalCore>, install: (InternalCore) -> String?, onFinish: () -> Unit) {
+    val palette = GinnyThemes.current
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var failures by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pending by remember { mutableStateOf(cores) }
+
+    // Al volver de la descarga (con fallos) reaparecen los botones: el cursor del mando vuelve a ellos.
+    val nav = LocalSettingsNav.current
+    LaunchedEffect(running) {
+        if (!running) {
+            delay(150)
+            nav?.enter(last = true)
+        }
+    }
+
+    Text(
+        text = "Cores para jugar",
+        fontFamily = GinnyFont,
+        fontWeight = FontWeight.Black,
+        fontSize = 28.sp,
+        color = palette.ink,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = "Su biblioteca tiene sistemas que Ginny juega con sus propios cores. Se descargan una sola vez " +
+            "(unos ${pending.sumOf { it.approxSizeMb }} MB en total) y se pueden actualizar en Configuración > Cores.",
+        fontFamily = GinnyFont,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        color = palette.ink,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = 520.dp),
+    )
+    Spacer(Modifier.height(14.dp))
+    pending.forEach { core ->
+        Text(
+            text = "${core.displayName} · ${core.approxSizeMb} MB",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 14.sp,
+            color = palette.ink,
+            textAlign = TextAlign.Center,
+        )
+    }
+    Spacer(Modifier.height(14.dp))
+    if (running) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(color = palette.accent, strokeWidth = 3.dp, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(text = status.orEmpty(), fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = palette.muted)
+        }
+    } else {
+        if (failures.isNotEmpty()) {
+            Text(
+                text = "No se pudo descargar: ${failures.joinToString(", ")}. Revise su conexión.",
+                fontFamily = GinnyFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                color = palette.ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 520.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GinnyButton(text = "Más tarde", onClick = onFinish)
+            GinnyButton(
+                text = if (failures.isEmpty()) "Descargar ahora" else "Reintentar",
+                primary = true,
+                onClick = {
+                    running = true
+                    failures = emptyList()
+                    scope.launch {
+                        val failed = mutableListOf<InternalCore>()
+                        val todo = pending
+                        todo.forEachIndexed { index, core ->
+                            status = "Descargando ${core.displayName} (${index + 1}/${todo.size})..."
+                            val error = withContext(Dispatchers.IO) { install(core) }
+                            if (error != null) failed += core
+                        }
+                        running = false
+                        pending = failed
+                        failures = failed.map { it.displayName }
+                        if (failed.isEmpty()) onFinish()
+                    }
+                },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Si prefiere no descargarlos ahora, Ginny se lo ofrecerá al abrir el primer juego.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            color = palette.muted,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
