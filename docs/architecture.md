@@ -240,8 +240,16 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   almacenamiento compartido ni desde SAF. Metadatos en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño,
   SHA-256). `revertToBundled` borra la copia.
 - **Configuración → Cores** (`CoresOptions`): origen de cada core («Incluido en Ginny» / «Importado el … · SHA …»),
-  «Volver al incluido», e «Importar cores desde carpeta…» con el resultado («Encontrados: … ; Ignorados: N») y
-  confirmación antes de copiar.
+  «Volver al incluido», e «Importar cores desde carpeta...» con el resultado («Encontrados: … ; Ignorados: N») y
+  confirmación antes de copiar. Cada core presente en el sistema lleva un check (`ic_check`; `CoreRepository.isInstalled`).
+  - **Descargar cores**: `CoreRepository.download` baja por HTTPS (`ScrapHttp.client`) el `.so.zip` de cada core del
+    buildbot de libretro (`…/nightly/android/latest/arm64-v8a/`), lo valida como ELF arm64 y lo deja en la caché: pasa
+    por el mismo «Resultado → ¿Importar?» que la importación, así nada cambia sin confirmar. Son compilaciones
+    nocturnas sin versión fija.
+  - **Exportar cores**: `CoreRepository.export` escribe en la carpeta elegida un `ginny-cores-<fecha>.zip` con los `.so`
+    que se usarían ahora (incluidos o importados). `scan` también acepta un `.zip` con varios cores, así que lo exportado
+    se puede importar de vuelta.
+  - Los textos de botones usan «...» (tres puntos): el «…» de M PLUS Rounded queda centrado en vertical, no sobre la base.
 - **Core roto** (`CoreLaunchGuard`): al abrir un juego con un core importado se anota «arrancando con X» en
   `SharedPreferences` (con `commit()`, síncrono: si el core mata el proceso, DataStore no llegaría a escribir) y se borra
   con el primer frame o al salir sin error del core. `MainActivity.onResume` mira si quedó la marca y muestra

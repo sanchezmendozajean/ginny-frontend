@@ -5,7 +5,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,9 +20,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ginny.frontend.R
 import com.ginny.frontend.emulation.CoreOrigin
 import com.ginny.frontend.emulation.CoreScanResult
 import com.ginny.frontend.emulation.InternalCores
@@ -49,6 +55,8 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     var refresh by remember { mutableIntStateOf(0) }
     var scanning by remember { mutableStateOf(false) }
     var scan by remember { mutableStateOf<CoreScanResult?>(null) }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -61,22 +69,47 @@ fun CoresOptions(viewModel: SettingsViewModel) {
         }
     }
 
+    val pickExportFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            exportStatus = "Exportando..."
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { repo.export(context, uri) }
+                exportStatus = if (result != null) {
+                    "Listo: ${result.first} (${result.second} ${if (result.second == 1) "core" else "cores"})."
+                } else {
+                    "No se pudo guardar el .zip en esa carpeta. Elige otra."
+                }
+            }
+        }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         SettingsGroup("Cores integrados") {
             InternalCores.all.forEachIndexed { index, core ->
                 if (index > 0) SettingsDivider()
                 val origin = remember(refresh) { repo.origin(core) }
+                val installed = remember(refresh) { repo.isInstalled(core) }
                 SettingsRow(
                     title = core.displayName,
-                    subtitle = when (origin) {
-                        CoreOrigin.Bundled -> "Incluido en Ginny"
-                        is CoreOrigin.Imported ->
+                    subtitle = when {
+                        !installed -> "No está en el sistema · usa «Descargar cores» o «Importar»"
+                        origin is CoreOrigin.Imported ->
                             "Importado el ${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(origin.importedAtMillis))} · " +
                                 "SHA ${origin.sha256.take(8)} · ${origin.sourceName}"
+                        else -> "Incluido en Ginny"
                     },
                 ) {
                     if (origin is CoreOrigin.Imported) {
                         GinnyButton("Volver al incluido", onClick = { repo.revertToBundled(core); refresh++ })
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    if (installed) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = "En el sistema",
+                            tint = GinnyThemes.current.accent,
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 }
             }
@@ -84,15 +117,53 @@ fun CoresOptions(viewModel: SettingsViewModel) {
 
         SettingsGroup("Actualizar cores") {
             SettingsStackedRow(
+                title = "Descargar cores",
+                subtitle = "Baja la última versión de cada core del buildbot oficial de libretro (necesita internet). " +
+                    "Antes de aplicarla verás qué se encontró.",
+            ) {
+                GinnyButton(
+                    text = downloading ?: "Descargar cores",
+                    enabled = downloading == null && !scanning,
+                    onClick = {
+                        scan = null
+                        downloading = "Descargando..."
+                        scope.launch {
+                            scan = withContext(Dispatchers.IO) {
+                                repo.download { core, done, total -> downloading = "Descargando ${core.displayName} (${done + 1}/$total)..." }
+                            }
+                            downloading = null
+                        }
+                    },
+                )
+            }
+            SettingsDivider()
+            SettingsStackedRow(
                 title = "Importar cores desde carpeta",
-                subtitle = "Elige una carpeta con cores del buildbot de libretro (archivos .so o .so.zip para Android arm64). " +
+                subtitle = "Elige una carpeta con cores del buildbot de libretro (archivos .so, .so.zip, o un .zip con varios cores, para Android arm64). " +
                     "Se copian a Ginny: después puedes borrar o desconectar esa carpeta.",
             ) {
                 GinnyButton(
-                    text = if (scanning) "Revisando…" else "Importar cores desde carpeta…",
-                    enabled = !scanning,
+                    text = if (scanning) "Revisando..." else "Importar cores desde carpeta...",
+                    enabled = !scanning && downloading == null,
                     onClick = { pickFolder.launch(null) },
                 )
+            }
+            SettingsDivider()
+            SettingsStackedRow(
+                title = "Exportar cores",
+                subtitle = "Elige una carpeta: se guarda un .zip con los cores que tiene Ginny ahora (incluidos e importados). " +
+                    "Ese mismo .zip se puede importar después.",
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GinnyButton("Exportar cores a carpeta...", onClick = { pickExportFolder.launch(null) })
+                    exportStatus?.let { status ->
+                        Text(
+                            text = status,
+                            fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 12.sp,
+                            color = GinnyThemes.current.muted,
+                        )
+                    }
+                }
             }
         }
 

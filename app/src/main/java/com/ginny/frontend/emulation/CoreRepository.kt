@@ -8,7 +8,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /** De dónde viene el `.so` que se usa para un core. */
 sealed interface CoreOrigin {
@@ -48,6 +50,9 @@ class CoreRepository(private val context: Context) {
         return if (imported.isFile) imported else File(context.applicationInfo.nativeLibraryDir, core.soFileName)
     }
 
+    /** true si hay un `.so` de [core] en el sistema (incluido en el APK o importado): se puede jugar con él. */
+    fun isInstalled(core: InternalCore): Boolean = resolve(core).isFile
+
     fun isImported(core: InternalCore): Boolean = File(coresDir, core.soFileName).isFile
 
     fun origin(core: InternalCore): CoreOrigin {
@@ -86,6 +91,11 @@ class CoreRepository(private val context: Context) {
         for (doc in root.listFiles().sortedBy { it.name.orEmpty().lowercase() }) {
             val name = doc.name ?: continue
             if (doc.isDirectory) continue
+            // Un .zip que no es «<core>.so.zip» es un paquete con varios cores (lo que crea «Exportar»).
+            if (name.endsWith(".zip", ignoreCase = true) && !name.endsWith(".so.zip", ignoreCase = true)) {
+                scanArchive(context, doc, name, found, ignored)
+                continue
+            }
             val isZip = name.endsWith(".so.zip", ignoreCase = true)
             val soName = if (isZip) name.dropLast(".zip".length) else name
             val core = InternalCores.all.firstOrNull { it.soFileName.equals(soName, ignoreCase = true) }
@@ -97,15 +107,112 @@ class CoreRepository(private val context: Context) {
                 }
             }.getOrNull()
             if (bytes == null) { ignored += IgnoredFile(name, if (isZip) "el .zip no contiene ${core.soFileName}" else "no se pudo leer"); continue }
-            when (val problem = elfProblem(bytes)) {
-                null -> {
-                    val staged = File(importCache, core.soFileName)
-                    staged.writeBytes(bytes)
-                    found += CoreCandidate(core, name, staged, sha256(bytes), replacesImported = isImported(core))
-                }
-                else -> ignored += IgnoredFile(name, problem)
-            }
+            stage(core, name, bytes, found, ignored)
         }
+        return CoreScanResult(found, ignored)
+    }
+
+    /** Valida [bytes] como core de Android arm64 y, si sirve, lo deja en la caché como candidato. */
+    private fun stage(core: InternalCore, sourceName: String, bytes: ByteArray, found: MutableList<CoreCandidate>, ignored: MutableList<IgnoredFile>) {
+        val problem = elfProblem(bytes)
+        if (problem != null) { ignored += IgnoredFile(sourceName, problem); return }
+        importCache.mkdirs()
+        val staged = File(importCache, core.soFileName)
+        staged.writeBytes(bytes)
+        found.removeAll { it.core == core }
+        found += CoreCandidate(core, sourceName, staged, sha256(bytes), replacesImported = isImported(core))
+    }
+
+    /** Recorre un .zip con varios cores dentro (sin subcarpetas anidadas de importancia: se mira el nombre del archivo). */
+    private fun scanArchive(context: Context, doc: DocumentFile, name: String, found: MutableList<CoreCandidate>, ignored: MutableList<IgnoredFile>) {
+        var matched = 0
+        val ok = runCatching {
+            context.contentResolver.openInputStream(doc.uri)?.use { input ->
+                ZipInputStream(input).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        if (entry.isDirectory) continue
+                        val entryName = entry.name.substringAfterLast('/')
+                        val core = InternalCores.all.firstOrNull { it.soFileName.equals(entryName, ignoreCase = true) } ?: continue
+                        val out = ByteArrayOutputStream()
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val read = zip.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > MAX_CORE_BYTES) break
+                            out.write(buffer, 0, read)
+                        }
+                        matched++
+                        if (total > MAX_CORE_BYTES) { ignored += IgnoredFile("$name › $entryName", "archivo demasiado grande"); continue }
+                        stage(core, "$name › $entryName", out.toByteArray(), found, ignored)
+                    }
+                }
+            } != null
+        }.getOrDefault(false)
+        if (!ok) ignored += IgnoredFile(name, "no se pudo leer el .zip")
+        else if (matched == 0) ignored += IgnoredFile(name, "el .zip no contiene cores de Ginny")
+    }
+
+    // --- Exportar ---------------------------------------------------------------------------------------------------
+
+    /**
+     * Guarda en [treeUri] un .zip con los cores que hay ahora en el sistema (los incluidos y los importados, tal como
+     * se usarían). Devuelve el nombre del archivo creado y cuántos cores lleva, o null si no se pudo escribir.
+     */
+    fun export(context: Context, treeUri: Uri): Pair<String, Int>? {
+        val root = DocumentFile.fromTreeUri(context, treeUri)?.takeIf { it.canWrite() } ?: return null
+        val cores = InternalCores.all.filter { isInstalled(it) }.distinctBy { it.soFileName }
+        if (cores.isEmpty()) return null
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+        val baseName = "ginny-cores-$stamp"
+        // createFile no pisa: si ya existe, el proveedor le agrega un número. El tipo MIME evita que le ponga otra extensión.
+        val target = root.createFile("application/zip", "$baseName.zip") ?: return null
+        val written = runCatching {
+            context.contentResolver.openOutputStream(target.uri, "w")?.use { raw ->
+                ZipOutputStream(raw.buffered()).use { zip ->
+                    for (core in cores) {
+                        zip.putNextEntry(ZipEntry(core.soFileName))
+                        resolve(core).inputStream().use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    }
+                }
+            } != null
+        }.getOrDefault(false)
+        if (!written) { target.delete(); return null }
+        return (target.name ?: "$baseName.zip") to cores.size
+    }
+
+    // --- Descargar --------------------------------------------------------------------------------------------------
+
+    /**
+     * Baja la última versión de cada core del buildbot de libretro (Android arm64) y la valida igual que [scan]. Los
+     * candidatos válidos quedan en la caché: confirma con [import] o descarta con [discard]. [onProgress] recibe el
+     * nombre del core que se está bajando y cuántos van ya.
+     */
+    fun download(onProgress: (core: InternalCore, done: Int, total: Int) -> Unit): CoreScanResult {
+        discard()
+        importCache.mkdirs()
+        val found = mutableListOf<CoreCandidate>()
+        val ignored = mutableListOf<IgnoredFile>()
+        val cores = InternalCores.all
+        cores.forEachIndexed { index, core ->
+            onProgress(core, index, cores.size)
+            val sourceName = "${core.soFileName}.zip"
+            val bytes = runCatching {
+                val request = okhttp3.Request.Builder().url("$BUILDBOT_URL/$sourceName").build()
+                com.ginny.frontend.data.scrap.ScrapHttp.client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val body = response.body ?: return@use null
+                    if (body.contentLength() > MAX_CORE_BYTES) return@use null
+                    unzipSingle(body.byteStream(), core.soFileName)
+                }
+            }.getOrNull()
+            if (bytes == null) ignored += IgnoredFile(sourceName, "no se pudo descargar")
+            else stage(core, "buildbot de libretro", bytes, found, ignored)
+        }
+        onProgress(cores.last(), cores.size, cores.size)
         return CoreScanResult(found, ignored)
     }
 
@@ -165,6 +272,9 @@ class CoreRepository(private val context: Context) {
 
     companion object {
         private const val MAX_CORE_BYTES = 128L * 1024 * 1024
+
+        /** Compilaciones nocturnas oficiales de libretro para Android arm64 (HTTPS). */
+        private const val BUILDBOT_URL = "https://buildbot.libretro.com/nightly/android/latest/arm64-v8a"
 
         /**
          * Por qué estos bytes no sirven como core de Android arm64, o null si sirven: cabecera `\x7FELF`, clase de 64 bits

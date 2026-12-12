@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_check.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M90.931,14.839 C93.260,12.702 97.574,14.931 95.967,17.441 L52.921,84.674 C51.993,86.125 49.518,86.438 48.050,85.292 L5.197,51.825 C2.865,50.005 5.390,46.994 8.459,47.935 L41.227,57.984 C42.435,58.355 43.813,58.085 44.654,57.312 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
