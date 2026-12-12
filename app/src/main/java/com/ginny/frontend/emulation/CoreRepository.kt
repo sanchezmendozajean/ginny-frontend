@@ -12,11 +12,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-/** De dónde viene el `.so` que se usa para un core. */
-sealed interface CoreOrigin {
-    data object Bundled : CoreOrigin
-    data class Imported(val sourceName: String, val importedAtMillis: Long, val sizeBytes: Long, val sha256: String) : CoreOrigin
-}
+/** Datos de un core instalado en el dispositivo: de dónde salió el `.so`, cuándo y su huella. */
+data class CoreOrigin(val sourceName: String, val importedAtMillis: Long, val sizeBytes: Long, val sha256: String)
 
 /** Un archivo de la carpeta elegida que sí es un core compatible: ya validado y copiado a `cacheDir`. */
 class CoreCandidate(val core: InternalCore, val sourceName: String, val file: File, val sha256: String, val replacesImported: Boolean)
@@ -27,16 +24,15 @@ class IgnoredFile(val name: String, val reason: String)
 class CoreScanResult(val found: List<CoreCandidate>, val ignored: List<IgnoredFile>)
 
 /**
- * Dónde está el `.so` de cada core integrado y cómo actualizarlo (plan 5.3.1).
+ * Dónde está el `.so` de cada core integrado y cómo instalarlo o actualizarlo.
  *
- * Resolución: si hay uno **importado** en `filesDir/cores/<soFileName>`, se usa ese; si no, el incluido en el APK
- * (`applicationInfo.nativeLibraryDir`). Importar **copia** el archivo: Android no permite `dlopen` desde el
- * almacenamiento compartido ni desde URIs de SAF, pero sí desde el almacenamiento interno privado. Después de importar,
- * la carpeta de origen no se vuelve a leer.
+ * Los cores **no vienen en el APK**: se instalan después (descarga del buildbot de libretro o importación desde una
+ * carpeta) en `filesDir/cores/<soFileName>`. Ahí es donde Android permite `dlopen` (no desde el almacenamiento
+ * compartido ni desde URIs de SAF). Así se pueden actualizar sin esperar una versión nueva de la app.
  *
- * Metadatos de lo importado en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño y SHA-256).
+ * Metadatos en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño y SHA-256).
  *
- * Todo bloquea: llamar desde un hilo de fondo (salvo [resolve] y [origin], que son rápidas).
+ * Todo bloquea: llamar desde un hilo de fondo (salvo [resolve], [isInstalled] y [origin], que son rápidas).
  */
 class CoreRepository(private val context: Context) {
 
@@ -44,22 +40,18 @@ class CoreRepository(private val context: Context) {
     private val metaFile get() = File(coresDir, "cores.json")
     private val importCache get() = File(context.cacheDir, "cores-import")
 
-    /** El `.so` que hay que cargar para [core]. */
-    fun resolve(core: InternalCore): File {
-        val imported = File(coresDir, core.soFileName)
-        return if (imported.isFile) imported else File(context.applicationInfo.nativeLibraryDir, core.soFileName)
-    }
+    /** El `.so` de [core] (puede no existir: ver [isInstalled]). */
+    fun resolve(core: InternalCore): File = File(coresDir, core.soFileName)
 
-    /** true si hay un `.so` de [core] en el sistema (incluido en el APK o importado): se puede jugar con él. */
+    /** true si el `.so` de [core] está en el dispositivo y se puede jugar con él. */
     fun isInstalled(core: InternalCore): Boolean = resolve(core).isFile
 
-    fun isImported(core: InternalCore): Boolean = File(coresDir, core.soFileName).isFile
-
-    fun origin(core: InternalCore): CoreOrigin {
-        if (!isImported(core)) return CoreOrigin.Bundled
-        val file = File(coresDir, core.soFileName)
+    /** Datos del core instalado, o null si no está. */
+    fun origin(core: InternalCore): CoreOrigin? {
+        if (!isInstalled(core)) return null
+        val file = resolve(core)
         val meta = readMeta().optJSONObject(core.soFileName)
-        return CoreOrigin.Imported(
+        return CoreOrigin(
             sourceName = meta?.optString("source").orEmpty().ifEmpty { core.soFileName },
             importedAtMillis = meta?.optLong("importedAt", file.lastModified()) ?: file.lastModified(),
             sizeBytes = file.length(),
@@ -67,9 +59,9 @@ class CoreRepository(private val context: Context) {
         )
     }
 
-    /** Borra la copia importada: vuelve a usarse el core incluido en el APK. */
-    fun revertToBundled(core: InternalCore) {
-        File(coresDir, core.soFileName).delete()
+    /** Borra el core instalado (se puede volver a descargar o importar). */
+    fun remove(core: InternalCore) {
+        resolve(core).delete()
         val meta = readMeta()
         meta.remove(core.soFileName)
         writeMeta(meta)
@@ -120,7 +112,7 @@ class CoreRepository(private val context: Context) {
         val staged = File(importCache, core.soFileName)
         staged.writeBytes(bytes)
         found.removeAll { it.core == core }
-        found += CoreCandidate(core, sourceName, staged, sha256(bytes), replacesImported = isImported(core))
+        found += CoreCandidate(core, sourceName, staged, sha256(bytes), replacesImported = isInstalled(core))
     }
 
     /** Recorre un .zip con varios cores dentro (sin subcarpetas anidadas de importancia: se mira el nombre del archivo). */
@@ -186,10 +178,21 @@ class CoreRepository(private val context: Context) {
 
     // --- Descargar --------------------------------------------------------------------------------------------------
 
+    /** Baja el `.so` de [core] del buildbot de libretro (Android arm64) o devuelve null si no se pudo. */
+    private fun fetchFromBuildbot(core: InternalCore): ByteArray? = runCatching {
+        val request = okhttp3.Request.Builder().url("$BUILDBOT_URL/${core.soFileName}.zip").build()
+        com.ginny.frontend.data.scrap.ScrapHttp.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use null
+            val body = response.body ?: return@use null
+            if (body.contentLength() > MAX_CORE_BYTES) return@use null
+            unzipSingle(body.byteStream(), core.soFileName)
+        }
+    }.getOrNull()
+
     /**
-     * Baja la última versión de cada core del buildbot de libretro (Android arm64) y la valida igual que [scan]. Los
-     * candidatos válidos quedan en la caché: confirma con [import] o descarta con [discard]. [onProgress] recibe el
-     * nombre del core que se está bajando y cuántos van ya.
+     * Baja la última versión de cada core del buildbot de libretro y la valida igual que [scan]. Los candidatos válidos
+     * quedan en la caché: confirma con [import] o descarta con [discard]. [onProgress] recibe el core que se está
+     * bajando y cuántos van ya.
      */
     fun download(onProgress: (core: InternalCore, done: Int, total: Int) -> Unit): CoreScanResult {
         discard()
@@ -199,21 +202,26 @@ class CoreRepository(private val context: Context) {
         val cores = InternalCores.all
         cores.forEachIndexed { index, core ->
             onProgress(core, index, cores.size)
-            val sourceName = "${core.soFileName}.zip"
-            val bytes = runCatching {
-                val request = okhttp3.Request.Builder().url("$BUILDBOT_URL/$sourceName").build()
-                com.ginny.frontend.data.scrap.ScrapHttp.client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    val body = response.body ?: return@use null
-                    if (body.contentLength() > MAX_CORE_BYTES) return@use null
-                    unzipSingle(body.byteStream(), core.soFileName)
-                }
-            }.getOrNull()
-            if (bytes == null) ignored += IgnoredFile(sourceName, "no se pudo descargar")
+            val bytes = fetchFromBuildbot(core)
+            if (bytes == null) ignored += IgnoredFile("${core.soFileName}.zip", "no se pudo descargar")
             else stage(core, "buildbot de libretro", bytes, found, ignored)
         }
         onProgress(cores.last(), cores.size, cores.size)
         return CoreScanResult(found, ignored)
+    }
+
+    /**
+     * Descarga e instala **un** core sin pedir confirmación (lo pide el usuario al querer jugar o con «Descargar»).
+     * Devuelve null si quedó instalado, o el motivo del fallo para mostrarlo.
+     */
+    fun installFromBuildbot(core: InternalCore): String? {
+        val found = mutableListOf<CoreCandidate>()
+        val ignored = mutableListOf<IgnoredFile>()
+        val bytes = fetchFromBuildbot(core) ?: return "No se pudo descargar. Revisa la conexión a internet."
+        stage(core, "buildbot de libretro", bytes, found, ignored)
+        if (found.isEmpty()) return ignored.firstOrNull()?.reason ?: "El archivo descargado no es un core válido."
+        import(found)
+        return null
     }
 
     /** Copia los candidatos a `filesDir/cores/` (a un temporal y luego renombra: nunca queda un core a medias). */

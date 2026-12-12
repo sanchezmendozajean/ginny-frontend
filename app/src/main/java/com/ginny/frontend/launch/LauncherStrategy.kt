@@ -29,6 +29,8 @@ data class LaunchRequest(
 sealed interface LaunchResult {
     data object Launched : LaunchResult
     data class EmulatorNotInstalled(val emulator: EmulatorTarget, val storeUrl: String?) : LaunchResult
+    /** El core integrado que necesita el juego no está instalado: hay que descargarlo o importarlo. */
+    data class CoreMissing(val core: com.ginny.frontend.emulation.InternalCore) : LaunchResult
     data class Failed(val message: String) : LaunchResult
 }
 

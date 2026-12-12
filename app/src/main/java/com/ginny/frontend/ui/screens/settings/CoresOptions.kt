@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ginny.frontend.R
-import com.ginny.frontend.emulation.CoreOrigin
 import com.ginny.frontend.emulation.CoreScanResult
 import com.ginny.frontend.emulation.InternalCores
 import com.ginny.frontend.ui.components.settings.GinnyButton
@@ -43,7 +42,6 @@ import com.ginny.frontend.ui.components.settings.SettingsDivider
 import com.ginny.frontend.ui.components.settings.SettingsGroup
 import com.ginny.frontend.ui.components.settings.SettingsRow
 import com.ginny.frontend.ui.components.settings.SettingsStackedRow
-import com.ginny.frontend.ui.components.settings.settingsFocus
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import kotlinx.coroutines.Dispatchers
@@ -53,10 +51,10 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Sección Cores: los cores de la emulación integrada (de qué origen es cada uno) y la importación de cores más nuevos
- * desde una carpeta, sin esperar una versión nueva de Ginny. Importar **copia** los archivos a la carpeta privada de la
- * app (Android no deja cargar código nativo desde el almacenamiento compartido); la carpeta elegida no se vuelve a leer.
- * «Volver al incluido» borra la copia importada.
+ * Sección Cores: los cores de la emulación integrada, que **no vienen en el APK**. Cada uno se descarga (del buildbot de
+ * libretro) o se importa desde una carpeta, y así se actualiza sin esperar una versión nueva de Ginny. Importar **copia**
+ * los archivos a la carpeta privada de la app (Android no deja cargar código nativo desde el almacenamiento compartido);
+ * la carpeta elegida no se vuelve a leer. «Quitar» borra el core instalado.
  */
 @Composable
 fun CoresOptions(viewModel: SettingsViewModel) {
@@ -69,6 +67,7 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     var downloading by remember { mutableStateOf<String?>(null) }
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importNotice by remember { mutableStateOf<String?>(null) }
+    var busyCore by remember { mutableStateOf<String?>(null) }
 
     val nav = LocalSettingsNav.current
 
@@ -128,30 +127,39 @@ fun CoresOptions(viewModel: SettingsViewModel) {
             InternalCores.all.forEachIndexed { index, core ->
                 if (index > 0) SettingsDivider()
                 val origin = remember(refresh) { repo.origin(core) }
-                val installed = remember(refresh) { repo.isInstalled(core) }
                 SettingsRow(
-                    // El cursor también pasa por los cores sin botón (aunque A no haga nada): así la lista se recorre y se
-                    // desplaza con la cruceta. Con «Volver al incluido», el foco es de ese botón.
-                    modifier = Modifier.settingsFocus(enabled = origin !is CoreOrigin.Imported, activatable = false, onActivate = {}),
                     title = core.displayName,
-                    subtitle = when {
-                        !installed -> "No está en el sistema · usa «Descargar cores» o «Importar»"
-                        origin is CoreOrigin.Imported ->
-                            "Importado el ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(origin.importedAtMillis))} · " +
-                                "SHA ${origin.sha256.take(8)} · ${origin.sourceName}"
-                        else -> "Incluido en Ginny"
+                    subtitle = if (origin != null) {
+                        "Instalado el ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(origin.importedAtMillis))} · " +
+                            "SHA ${origin.sha256.take(8)} · ${origin.sourceName}"
+                    } else {
+                        "No instalado · descarga unos ${core.approxSizeMb} MB"
                     },
                 ) {
-                    if (origin is CoreOrigin.Imported) {
-                        GinnyButton("Volver al incluido", onClick = { repo.revertToBundled(core); refresh++ })
+                    if (origin != null) {
+                        GinnyButton("Quitar", onClick = { repo.remove(core); refresh++ })
                         Spacer(Modifier.width(12.dp))
-                    }
-                    if (installed) {
                         Icon(
                             painter = painterResource(R.drawable.ic_check),
-                            contentDescription = "En el sistema",
+                            contentDescription = "Instalado",
                             tint = GinnyThemes.current.accent,
                             modifier = Modifier.size(22.dp),
+                        )
+                    } else {
+                        GinnyButton(
+                            text = if (busyCore == core.id) "Descargando..." else "Descargar",
+                            primary = true,
+                            enabled = busyCore == null && downloading == null,
+                            onClick = {
+                                busyCore = core.id
+                                importNotice = null
+                                scope.launch {
+                                    val error = withContext(Dispatchers.IO) { repo.installFromBuildbot(core) }
+                                    busyCore = null
+                                    refresh++
+                                    importNotice = error ?: "${core.displayName} instalado."
+                                }
+                            },
                         )
                     }
                 }
@@ -204,7 +212,7 @@ fun CoresOptions(viewModel: SettingsViewModel) {
             SettingsDivider()
             SettingsStackedRow(
                 title = "Exportar cores",
-                subtitle = "Elige una carpeta: se guarda un .zip con los cores que tiene Ginny ahora (incluidos e importados). " +
+                subtitle = "Elige una carpeta: se guarda un .zip con los cores instalados ahora. " +
                     "Ese mismo .zip se puede importar después.",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,7 +264,7 @@ private fun ScanResult(result: CoreScanResult) {
         }
         result.found.forEach { candidate ->
             Text(
-                text = "• ${candidate.core.displayName}" + if (candidate.replacesImported) " (reemplaza al importado)" else " (nuevo)",
+                text = "• ${candidate.core.displayName}" + if (candidate.replacesImported) " (reemplaza al instalado)" else " (nuevo)",
                 fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink,
             )
         }

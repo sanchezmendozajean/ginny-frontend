@@ -93,6 +93,10 @@ class GamesViewModel(
         container.configRepository.requestSync()
     }
 
+    /** Descarga e instala un core integrado que falta. Bloquea: llamar desde un hilo de fondo. Null = instalado; si no, el motivo. */
+    fun installCore(core: com.ginny.frontend.emulation.InternalCore): String? =
+        container.coreRepository.installFromBuildbot(core)
+
     /** Cambia el emulador del sistema del juego (ej. al integrado, si el elegido no está instalado) y lo abre. */
     suspend fun switchEmulatorAndLaunch(context: Context, game: GameEntry, emulator: EmulatorTarget): LaunchResult {
         settingsRepository.setEmulatorFor(game.systemId, emulator)

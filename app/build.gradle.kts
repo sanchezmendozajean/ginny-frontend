@@ -41,8 +41,8 @@ android {
         versionCode = 3
         versionName = "0.2.1"
 
-        // Los cores de la emulación integrada son solo arm64-v8a (app/src/main/jniLibs). Sin este filtro
-        // el APK también llevaría los .so de LibretroDroid para otras ABI, donde no habría core.
+        // Los cores de la emulación integrada (que se descargan o importan; no van en el APK) son solo arm64-v8a.
+        // Sin este filtro el APK también llevaría el .so de LibretroDroid para otras ABI, donde no habría core.
         ndk { abiFilters += "arm64-v8a" }
 
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", scrapperProperties.getProperty("screenscraper.devId", "").asBuildConfigString())
@@ -89,9 +89,6 @@ android {
     }
 
     packaging {
-        // Android extrae los .so a disco (applicationInfo.nativeLibraryDir): los cores de libretro se
-        // cargan con dlopen por ruta de archivo, no desde dentro del APK.
-        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }

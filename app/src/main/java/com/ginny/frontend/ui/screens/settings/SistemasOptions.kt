@@ -221,7 +221,7 @@ private fun SystemGroup(
         if (emulator == EmulatorTarget.GINNY && internalCores.isNotEmpty()) {
             val internalCore by settings.internalCoreFor(system.id).collectAsState(initial = InternalCores.defaultFor(system.id))
             SettingsDivider()
-            SettingsRow(title = "Core", subtitle = "Incluido en Ginny; se puede actualizar en Cores") {
+            SettingsRow(title = "Core", subtitle = "Se instala y se actualiza en Configuración > Cores") {
                 GinnyDropdown(
                     selected = (internalCore ?: internalCores.first()).id,
                     options = internalCores.map { it.displayName to it.id },

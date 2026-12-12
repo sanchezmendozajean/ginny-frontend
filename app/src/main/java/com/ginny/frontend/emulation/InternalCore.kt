@@ -3,27 +3,27 @@ package com.ginny.frontend.emulation
 import com.ginny.frontend.data.model.SystemId
 
 /**
- * Core de libretro que viene dentro del APK (`app/src/main/jniLibs/arm64-v8a/`). [soFileName] es el
- * nombre exacto del archivo del buildbot de libretro; en tiempo de ejecución está en
- * `applicationInfo.nativeLibraryDir` (por eso `useLegacyPackaging = true`), salvo que el usuario haya importado
- * uno más nuevo (ver [CoreRepository]).
+ * Core de libretro de la emulación integrada. No viene en el APK: se descarga o se importa (ver [CoreRepository]).
+ * [soFileName] es el nombre exacto del archivo del buildbot de libretro; [approxSizeMb] solo sirve para avisar del
+ * tamaño de la descarga.
  */
 data class InternalCore(
     val id: String,
     val displayName: String,
     val soFileName: String,
     val systems: Set<SystemId>,
+    val approxSizeMb: Int,
 )
 
 /** Catálogo de cores integrados y el core por defecto de cada sistema. */
 object InternalCores {
     val all: List<InternalCore> = listOf(
-        InternalCore("fceumm", "FCEUmm", "fceumm_libretro_android.so", setOf(SystemId.NES)),
-        InternalCore("snes9x", "Snes9x", "snes9x_libretro_android.so", setOf(SystemId.SNES)),
-        InternalCore("gambatte", "Gambatte", "gambatte_libretro_android.so", setOf(SystemId.GB, SystemId.GBC)),
-        InternalCore("mgba", "mGBA", "mgba_libretro_android.so", setOf(SystemId.GBA, SystemId.GB, SystemId.GBC)),
+        InternalCore("fceumm", "FCEUmm", "fceumm_libretro_android.so", setOf(SystemId.NES), 3),
+        InternalCore("snes9x", "Snes9x", "snes9x_libretro_android.so", setOf(SystemId.SNES), 3),
+        InternalCore("gambatte", "Gambatte", "gambatte_libretro_android.so", setOf(SystemId.GB, SystemId.GBC), 3),
+        InternalCore("mgba", "mGBA", "mgba_libretro_android.so", setOf(SystemId.GBA, SystemId.GB, SystemId.GBC), 3),
         InternalCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so",
-            setOf(SystemId.GENESIS, SystemId.MASTERSYSTEM, SystemId.GAMEGEAR)),
+            setOf(SystemId.GENESIS, SystemId.MASTERSYSTEM, SystemId.GAMEGEAR), 11),
     )
 
     /** Core por defecto de cada sistema (el que se usa si el usuario no eligió otro). */

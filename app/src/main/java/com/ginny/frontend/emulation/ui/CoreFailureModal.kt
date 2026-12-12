@@ -23,12 +23,12 @@ import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 
 /**
- * Aviso al abrir Ginny cuando un core **importado** no llegó a arrancar el juego (falló o cerró el proceso): ofrece
- * volver al core incluido en el APK. A = «Volver al incluido», B = conservar el importado. Las teclas las maneja
+ * Aviso al abrir Ginny cuando un core no llegó a arrancar el juego (falló o cerró el proceso): ofrece quitarlo para
+ * volver a descargarlo la próxima vez que se juegue. A = «Quitar core», B = conservarlo. Las teclas las maneja
  * `MainActivity` (esta capa solo dibuja); los botones también se pueden tocar.
  */
 @Composable
-fun CoreFailureModal(coreName: String, onRevert: () -> Unit, onKeep: () -> Unit) {
+fun CoreFailureModal(coreName: String, onRemove: () -> Unit, onKeep: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -37,9 +37,9 @@ fun CoreFailureModal(coreName: String, onRevert: () -> Unit, onKeep: () -> Unit)
             .pointerInput(Unit) { detectTapGestures { } }, // bloquea los toques hacia lo de atrás
     ) {
         PausePanel(width = 460.dp) {
-            PanelTitle("El core importado falló")
+            PanelTitle("El core falló")
             Text(
-                text = "$coreName, el core que importaste, no llegó a iniciar el juego. ¿Volver al core incluido en Ginny?",
+                text = "$coreName no llegó a iniciar el juego. ¿Quitarlo? La próxima vez que juegues, Ginny ofrecerá descargarlo de nuevo.",
                 fontFamily = GinnyFont,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
@@ -50,10 +50,10 @@ fun CoreFailureModal(coreName: String, onRevert: () -> Unit, onKeep: () -> Unit)
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) {
                 PausePill(text = "Conservar", selected = false, onClick = onKeep)
-                PausePill(text = "Volver al incluido", selected = true, onClick = onRevert)
+                PausePill(text = "Quitar core", selected = true, onClick = onRemove)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ButtonLegend(FaceButton.A, "Volver al incluido")
+                ButtonLegend(FaceButton.A, "Quitar core")
                 ButtonLegend(FaceButton.B, "Conservar")
             }
         }

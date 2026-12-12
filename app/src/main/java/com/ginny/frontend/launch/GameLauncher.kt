@@ -8,7 +8,10 @@ import com.ginny.frontend.data.model.SystemCatalog
 import kotlinx.coroutines.flow.first
 
 /** Use-case that resolves the user's configured emulator/core/package for a system and launches a game. */
-class GameLauncher(private val settingsRepository: SettingsRepository) {
+class GameLauncher(
+    private val settingsRepository: SettingsRepository,
+    private val coreRepository: com.ginny.frontend.emulation.CoreRepository,
+) {
 
     suspend fun launch(context: Context, game: GameEntry): LaunchResult {
         val emulator = settingsRepository.emulatorFor(game.systemId).first()
@@ -22,8 +25,11 @@ class GameLauncher(private val settingsRepository: SettingsRepository) {
         } else null
 
         val internalCoreId = if (emulator == EmulatorTarget.GINNY) {
-            settingsRepository.internalCoreFor(game.systemId).first()?.id
+            val core = settingsRepository.internalCoreFor(game.systemId).first()
                 ?: return LaunchResult.Failed("No hay un core integrado para ${game.systemId}")
+            // Los cores no vienen en el APK: si falta, la interfaz ofrece descargarlo antes de abrir el juego.
+            if (!coreRepository.isInstalled(core)) return LaunchResult.CoreMissing(core)
+            core.id
         } else null
 
         val packageOverride = settingsRepository.packageOverrideFor(game.systemId).first()?.takeIf { it.isNotBlank() }

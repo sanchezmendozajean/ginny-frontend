@@ -149,15 +149,14 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             fail("Faltan datos para iniciar el juego")
             return
         }
-        // El importado (si lo hay) o, si no, el incluido en el APK.
         val corePath = coreRepository.resolve(core)
         if (!corePath.isFile) {
-            fail("El core ${core.displayName} no está incluido en esta versión de Ginny")
+            fail("El core ${core.displayName} no está instalado. Descárgalo en Configuración > Cores")
             return
         }
         coreId = core.id
-        // Un core importado puede fallar o cerrar el proceso: se anota antes de cargar y se borra con el primer frame.
-        if (coreRepository.isImported(core)) coreGuard.markStarting(core.id)
+        // Un core puede fallar o cerrar el proceso: se anota antes de cargar y se borra con el primer frame.
+        coreGuard.markStarting(core.id)
         this.systemId = systemId
 
         val gameBase = romFileName.substringBeforeLast('.')

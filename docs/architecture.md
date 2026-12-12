@@ -3,7 +3,7 @@
 > **Nota (2026-12-10):** el proyecto Android cambió de licencia, de **MIT a GPL-3.0**, para ser compatible con
 > LibretroDroid (GPL-3.0) y con los cores de libretro de la emulación integrada (ver
 > [plan-emulacion-integrada.md](plan-emulacion-integrada.md)). `LICENSE` contiene el texto de la GPL-3.0; los textos
-> de LibretroDroid y de cada core incluido en el APK están en `licenses/` y en Configuración → Créditos. El
+> de LibretroDroid y de cada core que Ginny puede instalar están en `licenses/` y en Configuración → Créditos. El
 > repositorio desktop y Ginny Assets Manager no cambian de licencia.
 
 > **Nota (2026-10-13):** `ginny.cfg` ya no guarda la carpeta de ROMs, las carpetas de ROMs por sistema ni `lastScanAt`
@@ -200,12 +200,13 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > **Scroll en Configuración:** `SettingsNavigation.ensureVisible` ya no salta a los extremos (arriba del todo / abajo
 > del todo) si con eso el control enfocado queda fuera de pantalla (pasaba con «Descargar cores», bajo la lista).
 >
-> **Siguiente cambio decidido (aún no hecho):** sacar los `.so` del APK (~22 MB) e instalarlos después (descarga o
-> importación), porque los cores se actualizan a otro ritmo que la app. `CoreRepository` ya resuelve «importado >
-> incluido»; faltaría quitar `jniLibs`, avisar/ofrecer la descarga al abrir un juego sin su core y un aviso de
-> bienvenida. Antes hay que confirmar en el dispositivo que `dlopen` desde `filesDir/cores/` funciona.
+> **Cores fuera del APK** (2026-12-12): los `.so` ya no van en `jniLibs` (el APK pesa ~22 MB menos y los cores se
+> actualizan a otro ritmo que la app). Se instalan en `filesDir/cores/` por descarga o importación. Al pulsar Jugar con
+> un core que falta, `GameLauncher` devuelve `LaunchResult.CoreMissing` y el modal del juego ofrece «Descargar y jugar»
+> (`DownloadCoreDialog`, `CoreRepository.installFromBuildbot`). El primer juego de cada sistema exige internet o importar
+> el core. Pendiente: aviso opcional en la pantalla de bienvenida para bajar los cores básicos.
 
-Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
+Ginny puede emular por sí misma con cores de libretro que se descargan o se importan (no vienen en el APK). Es una opción más por sistema
 (`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
 defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para probarlo hay que elegir «Ginny
 (integrado)» en Configuración → Sistemas.
@@ -216,9 +217,9 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `sendKeyEvent` / `sendMotionEvent`, `serializeState` / `unserializeState`, `serializeSRAM` / `unserializeSRAM`,
   `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
   (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
-- **Cores**: `.so` de arm64-v8a del buildbot de libretro en `app/src/main/jniLibs/arm64-v8a/`: mGBA (GBA, y también
-  GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis, Master System y Game Gear). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
-  `applicationInfo.nativeLibraryDir` sirva de ruta para `dlopen`. `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
+- **Cores**: `.so` de arm64-v8a del buildbot de libretro, instalados en `filesDir/cores/` (no en el APK): mGBA (GBA, y
+  también GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis, Master System y Game
+  Gear). `dlopen` desde `filesDir/cores/` funciona con `targetSdk 34` (probado en el Odin 2 Portal). `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
   otras ABI (no instala en emuladores x86 de Android Studio). Catálogo en `emulation/InternalCore.kt`.
 - **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
   `EmulationActivity` con la URI del ROM como `data` y extras (sistema, core, nombre del archivo); `GameLauncher`
@@ -255,9 +256,9 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   (AArch64) y deja los válidos en `cacheDir/cores-import/`; lo demás se lista como «ignorado» con el motivo.
   `import(...)` **copia** (a un `.tmp` y renombra) a la carpeta privada: Android no deja `dlopen` desde el
   almacenamiento compartido ni desde SAF. Metadatos en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño,
-  SHA-256). `revertToBundled` borra la copia.
-- **Configuración → Cores** (`CoresOptions`): origen de cada core («Incluido en Ginny» / «Importado el … · SHA …»),
-  «Volver al incluido», e «Importar cores desde carpeta...» con el resultado («Encontrados: … ; Ignorados: N») y
+  SHA-256). `remove` borra el core instalado.
+- **Configuración → Cores** (`CoresOptions`): cada core muestra «Instalado el <fecha y hora> · SHA … · origen» con
+  «Quitar», o «No instalado» con «Descargar» (un core), más «Descargar cores» (todos), «Exportar» e «Importar cores desde carpeta...» con el resultado («Encontrados: … ; Ignorados: N») y
   confirmación antes de copiar: el resultado sale en un **diálogo** (`CoreScanDialog`: cores encontrados, ignorados y
   «Cancelar» / «Importar N»; B cancela), no en un bloque al final de la lista. `SettingsModal` ofrece
   `LocalSettingsOverlay` (`SettingsOverlayHost.show/hide`) para que una sección abra un diálogo propio encima de todo.
@@ -267,13 +268,13 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
     por el mismo «Resultado → ¿Importar?» que la importación, así nada cambia sin confirmar. Son compilaciones
     nocturnas sin versión fija.
   - **Exportar cores**: `CoreRepository.export` escribe en la carpeta elegida un `ginny-cores-<fecha>.zip` con los `.so`
-    que se usarían ahora (incluidos o importados). `scan` también acepta un `.zip` con varios cores, así que lo exportado
+    instalados. `scan` también acepta un `.zip` con varios cores, así que lo exportado
     se puede importar de vuelta.
   - Los textos de botones usan «...» (tres puntos): el «…» de M PLUS Rounded queda centrado en vertical, no sobre la base.
-- **Core roto** (`CoreLaunchGuard`): al abrir un juego con un core importado se anota «arrancando con X» en
+- **Core roto** (`CoreLaunchGuard`): al abrir un juego se anota «arrancando con X» en
   `SharedPreferences` (con `commit()`, síncrono: si el core mata el proceso, DataStore no llegaría a escribir) y se borra
   con el primer frame o al salir sin error del core. `MainActivity.onResume` mira si quedó la marca y muestra
-  `CoreFailureModal` («¿Volver al incluido?»; A revierte, B conserva).
+  `CoreFailureModal` («¿Quitarlo?»; A quita el core, que se vuelve a descargar al jugar; B lo conserva).
 - **Save states y cores**: cada estado guarda el SHA-256 del core que lo creó; cargarlo con otro core pide confirmar.
 
 ### Menú de pausa (fase 2)

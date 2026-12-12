@@ -38,9 +38,9 @@ class AppContainer(context: Context) {
     val gameIndexRepository = GameIndexRepository(context)
     val storageBootstrapper = StorageBootstrapper(context)
     val musicRepository = MusicRepository(context)
-    val gameLauncher = GameLauncher(settingsRepository)
-    /** Cores de la emulación integrada: incluidos en el APK o importados por el usuario. */
+    /** Cores de la emulación integrada: se descargan o se importan (no vienen en el APK). */
     val coreRepository = CoreRepository(context)
+    val gameLauncher = GameLauncher(settingsRepository, coreRepository)
     val coreLaunchGuard = CoreLaunchGuard(context)
     /** Credenciales y opciones del scrapper. Las credenciales van a `ginny.cfg` solo si el usuario lo activa (opt-in). */
     val scrapperSettingsRepository = ScrapperSettingsRepository(context)

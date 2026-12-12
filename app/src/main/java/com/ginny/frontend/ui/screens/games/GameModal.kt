@@ -107,9 +107,11 @@ import com.ginny.frontend.ui.theme.GinnyThemes
 import com.ginny.frontend.ui.theme.adjust
 import com.ginny.frontend.ui.theme.lighten
 import com.ginny.frontend.ui.util.LocalSoundManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Cuánto desplaza el contenido cada pulsación de arriba/abajo de la cruceta. */
 private const val ScrollStepPx = 260f
@@ -193,6 +195,8 @@ fun GameModal(
 
             // Diálogo abierto desde el menú de tres puntos (null = ninguno). Cada juego empieza sin diálogo.
             var dialog by remember(shown) { mutableStateOf<GameDialog?>(null) }
+            // Core integrado que falta para jugar este juego (para el diálogo de descarga).
+            var missingCore by remember(shown) { mutableStateOf<com.ginny.frontend.emulation.InternalCore?>(null) }
             // Con un diálogo encima, la tarjeta se desenfoca (si no, se transparenta por la cortina).
             val cardBlur by animateDpAsState(if (dialog != null) SettingsBackdropBlur else 0.dp, label = "gameCardBlur")
             // B cierra primero el diálogo (este callback se registra después que el de GinnyApp).
@@ -205,6 +209,7 @@ fun GameModal(
                 buttonMapping = buttonMapping,
                 onClose = onClose,
                 onOpenDialog = { dialog = it },
+                onCoreMissing = { core -> missingCore = core; dialog = GameDialog.DownloadCore },
                 onOpenSystemSettings = { onOpenSystemSettings(shown.systemId) },
                 inputBlocked = dialog != null || blocked,
                 cardWidth = cardWidth,
@@ -247,6 +252,22 @@ fun GameModal(
                         }
                     },
                 )
+                GameDialog.DownloadCore -> missingCore?.let { core ->
+                    DownloadCoreDialog(
+                        core = core,
+                        download = { withContext(Dispatchers.IO) { vm.installCore(core) } },
+                        onCancel = { dialog = null },
+                        onInstalled = {
+                            dialog = null
+                            deleteScope.launch {
+                                val result = vm.launch(deleteContext, shown)
+                                if (result is LaunchResult.Failed) {
+                                    Toast.makeText(deleteContext, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                    )
+                }
                 null -> Unit
             }
 
@@ -277,6 +298,8 @@ private fun GameCard(
     onOpenDialog: (GameDialog) -> Unit,
     /** Abre la configuración del sistema de este juego. */
     onOpenSystemSettings: () -> Unit,
+    /** Falta el core integrado del juego: el modal ofrece descargarlo. */
+    onCoreMissing: (com.ginny.frontend.emulation.InternalCore) -> Unit,
     /** Hay un diálogo u otro modal encima: la tarjeta cede el foco y lo recupera al quedar libre. */
     inputBlocked: Boolean,
     /** Hay un scrapeo en curso: al terminar se vuelve a leer lo guardado (información y caja). */
@@ -415,6 +438,10 @@ private fun GameCard(
                     } else {
                         Toast.makeText(context, "${result.emulator.displayName} no está instalado.", Toast.LENGTH_LONG).show()
                     }
+                }
+                is LaunchResult.CoreMissing -> {
+                    restoreScreen()
+                    onCoreMissing(result.core)
                 }
                 is LaunchResult.Failed -> {
                     Toast.makeText(context, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
@@ -729,7 +756,7 @@ private fun buttonText(color: Color) = androidx.compose.ui.text.TextStyle(
 )
 
 /** Diálogos que abre el menú "Más" del modal del juego. */
-enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated }
+enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated, DownloadCore }
 
 /** Una opción del menú "Más". */
 private class MenuEntry(val label: String, val color: Color, val action: () -> Unit)
