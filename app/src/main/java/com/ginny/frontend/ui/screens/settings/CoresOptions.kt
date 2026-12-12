@@ -43,6 +43,7 @@ import com.ginny.frontend.ui.components.settings.SettingsDivider
 import com.ginny.frontend.ui.components.settings.SettingsGroup
 import com.ginny.frontend.ui.components.settings.SettingsRow
 import com.ginny.frontend.ui.components.settings.SettingsStackedRow
+import com.ginny.frontend.ui.components.settings.settingsFocus
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,9 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                 val origin = remember(refresh) { repo.origin(core) }
                 val installed = remember(refresh) { repo.isInstalled(core) }
                 SettingsRow(
+                    // El cursor también pasa por los cores sin botón (aunque A no haga nada): así la lista se recorre y se
+                    // desplaza con la cruceta. Con «Volver al incluido», el foco es de ese botón.
+                    modifier = Modifier.settingsFocus(enabled = origin !is CoreOrigin.Imported, activatable = false, onActivate = {}),
                     title = core.displayName,
                     subtitle = when {
                         !installed -> "No está en el sistema · usa «Descargar cores» o «Importar»"
