@@ -204,7 +204,10 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > actualizan a otro ritmo que la app). Se instalan en `filesDir/cores/` por descarga o importación. Al pulsar Jugar con
 > un core que falta, `GameLauncher` devuelve `LaunchResult.CoreMissing` y el modal del juego ofrece «Descargar y jugar»
 > (`DownloadCoreDialog`, `CoreRepository.installFromBuildbot`). El primer juego de cada sistema exige internet o importar
-> el core. Pendiente: aviso opcional en la pantalla de bienvenida para bajar los cores básicos.
+> el core. Además, al terminar el escaneo de la bienvenida
+> (`WelcomeScreen`, fase `Cores`), si la biblioteca tiene sistemas que se juegan con Ginny (integrado) y faltan sus cores,
+> se ofrece «Descargar ahora» (los baja uno a uno, con reintento si fallan) o «Más tarde»; si no falta ninguno, el paso
+> se omite. `ScanProgressEntry` guarda ahora el `systemId` para saber qué cores necesita la biblioteca.
 
 Ginny puede emular por sí misma con cores de libretro que se descargan o se importan (no vienen en el APK). Es una opción más por sistema
 (`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
