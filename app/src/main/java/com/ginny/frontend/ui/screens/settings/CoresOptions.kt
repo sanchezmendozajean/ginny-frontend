@@ -1,6 +1,15 @@
 package com.ginny.frontend.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import com.ginny.frontend.ui.screens.games.DialogTitle
+import com.ginny.frontend.ui.screens.games.DialogCard
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +46,6 @@ import com.ginny.frontend.ui.components.settings.SettingsStackedRow
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -62,13 +69,32 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importNotice by remember { mutableStateOf<String?>(null) }
 
-    // El bloque «Resultado» sale debajo de todo: al aparecer, se lleva a la vista (si no, parece que no pasó nada).
     val nav = LocalSettingsNav.current
-    LaunchedEffect(scan != null) {
-        if (scan != null) {
-            delay(100) // a que se dibuje el bloque y el panel conozca su nuevo largo
-            nav?.scroll?.let { it.animateScrollTo(it.maxValue) }
+
+    // El resultado de revisar o descargar sale en un diálogo encima de todo (si fuera un bloque al final de la lista,
+    // pasaría desapercibido).
+    val overlayHost = LocalSettingsOverlay.current
+    val shownScan = scan
+    DisposableEffect(shownScan, overlayHost) {
+        if (shownScan != null && overlayHost != null) {
+            overlayHost.show {
+                CoreScanDialog(
+                    result = shownScan,
+                    onCancel = { repo.discard(); scan = null; importNotice = "Importación cancelada." },
+                    onImport = {
+                        scope.launch {
+                            val count = shownScan.found.size
+                            withContext(Dispatchers.IO) { repo.import(shownScan.found) }
+                            scan = null
+                            refresh++
+                            importNotice = "Listo: $count ${if (count == 1) "core importado" else "cores importados"}."
+                            nav?.scroll?.animateScrollTo(0) // arriba, donde cada core muestra su fecha de importación
+                        }
+                    },
+                )
+            }
         }
+        onDispose { overlayHost?.hide() }
     }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -189,32 +215,24 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                 }
             }
         }
+    }
+}
 
-        scan?.let { result ->
-            SettingsGroup("Resultado") {
-                ScanResult(result)
-                SettingsDivider()
-                SettingsStackedRow(title = "¿Importar?") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GinnyButton("Cancelar", onClick = { repo.discard(); scan = null; importNotice = "Importación cancelada." })
-                        GinnyButton(
-                            text = "Importar ${result.found.size}",
-                            primary = true,
-                            enabled = result.found.isNotEmpty(),
-                            onClick = {
-                                scope.launch {
-                                    val count = result.found.size
-                                    withContext(Dispatchers.IO) { repo.import(result.found) }
-                                    scan = null
-                                    refresh++
-                                    importNotice = "Listo: $count ${if (count == 1) "core importado" else "cores importados"}."
-                                    nav?.scroll?.animateScrollTo(0) // arriba, donde cada core muestra su fecha de importación
-                                }
-                            },
-                        )
-                    }
-                }
-            }
+/** Diálogo con lo que encontró la revisión (o la descarga): qué cores, qué se ignora y por qué, y si importar. */
+@Composable
+private fun CoreScanDialog(result: CoreScanResult, onCancel: () -> Unit, onImport: () -> Unit) {
+    BackHandler(onBack = onCancel) // B cancela
+    DialogCard(onDismiss = onCancel, contentWidth = 520.dp, focusLast = true) {
+        DialogTitle(if (result.found.isEmpty()) "No se encontró ningún core" else "Cores encontrados")
+        ScanResult(result)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Cancelar", onClick = onCancel)
+            GinnyButton(
+                text = "Importar ${result.found.size}",
+                primary = true,
+                enabled = result.found.isNotEmpty(),
+                onClick = onImport,
+            )
         }
     }
 }
@@ -224,16 +242,20 @@ private fun ScanResult(result: CoreScanResult) {
     val palette = GinnyThemes.current
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
     ) {
-        val foundText = if (result.found.isEmpty()) {
-            "No se encontró ningún core compatible."
-        } else {
-            "Encontrados: " + result.found.joinToString(", ") { candidate ->
-                candidate.core.displayName + if (candidate.replacesImported) " (reemplaza al importado)" else " (nuevo)"
-            }
+        if (result.found.isEmpty()) {
+            Text(
+                text = "Ningún archivo de la carpeta es un core compatible.",
+                fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink,
+            )
         }
-        Text(text = foundText, fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink)
+        result.found.forEach { candidate ->
+            Text(
+                text = "• ${candidate.core.displayName}" + if (candidate.replacesImported) " (reemplaza al importado)" else " (nuevo)",
+                fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink,
+            )
+        }
         if (result.ignored.isNotEmpty()) {
             Text(
                 text = "Ignorados: ${result.ignored.size} ${if (result.ignored.size == 1) "archivo" else "archivos"}",

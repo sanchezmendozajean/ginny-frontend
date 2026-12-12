@@ -258,7 +258,10 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   SHA-256). `revertToBundled` borra la copia.
 - **Configuración → Cores** (`CoresOptions`): origen de cada core («Incluido en Ginny» / «Importado el … · SHA …»),
   «Volver al incluido», e «Importar cores desde carpeta...» con el resultado («Encontrados: … ; Ignorados: N») y
-  confirmación antes de copiar. Cada core presente en el sistema lleva un check (`ic_check`; `CoreRepository.isInstalled`).
+  confirmación antes de copiar: el resultado sale en un **diálogo** (`CoreScanDialog`: cores encontrados, ignorados y
+  «Cancelar» / «Importar N»; B cancela), no en un bloque al final de la lista. `SettingsModal` ofrece
+  `LocalSettingsOverlay` (`SettingsOverlayHost.show/hide`) para que una sección abra un diálogo propio encima de todo.
+  Cada core presente en el sistema lleva un check (`ic_check`; `CoreRepository.isInstalled`).
   - **Descargar cores**: `CoreRepository.download` baja por HTTPS (`ScrapHttp.client`) el `.so.zip` de cada core del
     buildbot de libretro (`…/nightly/android/latest/arm64-v8a/`), lo valida como ELF arm64 y lo deja en la caché: pasa
     por el mismo «Resultado → ¿Importar?» que la importación, así nada cambia sin confirmar. Son compilaciones

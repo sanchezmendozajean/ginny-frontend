@@ -48,7 +48,7 @@ private val DialogPadding = 24.dp
  * (el botón de la derecha) o, con [focusLast] = false, en el primero; A actúa sobre el que tiene el cursor y B cierra.
  */
 @Composable
-private fun DialogCard(
+internal fun DialogCard(
     onDismiss: () -> Unit,
     contentWidth: Dp,
     focusLast: Boolean = true,
@@ -69,7 +69,7 @@ private fun DialogCard(
 }
 
 @Composable
-private fun DialogTitle(text: String) {
+internal fun DialogTitle(text: String) {
     Text(text, fontFamily = GinnyFont, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = GinnyThemes.current.ink)
 }
 
