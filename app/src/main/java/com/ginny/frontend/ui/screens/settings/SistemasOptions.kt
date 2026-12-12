@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import com.ginny.frontend.data.model.EmulatorTarget
+import com.ginny.frontend.emulation.InternalCores
 import com.ginny.frontend.data.model.SystemDefinition
 import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.ui.components.settings.GinnyButton
@@ -216,7 +217,19 @@ private fun SystemGroup(
         }
 
         val isRetroArch = emulator in EmulatorTarget.RETROARCH_VARIANTS
-        if (isRetroArch && system.retroArchCores.isNotEmpty()) {
+        val internalCores = InternalCores.forSystem(system.id)
+        if (emulator == EmulatorTarget.GINNY && internalCores.isNotEmpty()) {
+            val internalCore by settings.internalCoreFor(system.id).collectAsState(initial = InternalCores.defaultFor(system.id))
+            SettingsDivider()
+            SettingsRow(title = "Core", subtitle = "Incluido en Ginny; se puede actualizar en Cores") {
+                GinnyDropdown(
+                    selected = (internalCore ?: internalCores.first()).id,
+                    options = internalCores.map { it.displayName to it.id },
+                    onSelect = { viewModel.setInternalCore(system.id, it) },
+                    width = SystemControlWidth,
+                )
+            }
+        } else if (isRetroArch && system.retroArchCores.isNotEmpty()) {
             SettingsDivider()
             SettingsRow(title = "Core") {
                 GinnyDropdown(

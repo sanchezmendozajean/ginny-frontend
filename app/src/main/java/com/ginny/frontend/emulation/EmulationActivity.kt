@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Pantalla de juego de la emulación integrada: una [GLRetroView] (LibretroDroid) a pantalla completa con el core de
@@ -94,6 +93,11 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     private var retroMapping = RetroPadMapping.DEFAULT
     private var systemId: SystemId? = null
     private lateinit var settings: SettingsRepository
+    private lateinit var coreRepository: CoreRepository
+    private lateinit var coreGuard: CoreLaunchGuard
+
+    /** El core dio un error al cargar: la marca de «arrancando con core importado» se conserva para avisar al volver. */
+    private var coreError = false
 
     /** Teclas RetroPad que se enviaron al core y siguen pulsadas (para soltarlas al pausar). */
     private val pressedRetroKeys = mutableSetOf<Int>()
@@ -105,6 +109,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
         val container = (application as GinnyApplication).container
         settings = container.settingsRepository
+        coreRepository = container.coreRepository
+        coreGuard = container.coreLaunchGuard
         // Solo efectos de sonido del menú: la música de Ginny no debe sonar durante el juego.
         sound = SoundManager(this, container.settingsRepository, container.musicRepository, lifecycleScope, withMusic = false)
         sound.start()
@@ -142,12 +148,15 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             fail("Faltan datos para iniciar el juego")
             return
         }
-        val corePath = File(applicationInfo.nativeLibraryDir, core.soFileName)
+        // El importado (si lo hay) o, si no, el incluido en el APK.
+        val corePath = coreRepository.resolve(core)
         if (!corePath.isFile) {
             fail("El core ${core.displayName} no está incluido en esta versión de Ginny")
             return
         }
         coreId = core.id
+        // Un core importado puede fallar o cerrar el proceso: se anota antes de cargar y se borra con el primer frame.
+        if (coreRepository.isImported(core)) coreGuard.markStarting(core.id)
         this.systemId = systemId
 
         val gameBase = romFileName.substringBeforeLast('.')
@@ -161,7 +170,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             val prepared = runCatching {
                 withContext(Dispatchers.IO) {
                     val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
-                    vm.currentCoreSha = sha256(corePath)
+                    vm.currentCoreSha = CoreRepository.sha256(corePath)
                     saveStates?.list()?.let { vm.slots = it }
                     rom to sram.takeIf { it.isFile }?.readBytes()
                 }
@@ -191,10 +200,18 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             }
             val view = GLRetroView(this@EmulationActivity, data)
             lifecycle.addObserver(view)
-            lifecycleScope.launch { view.getGLRetroErrors().collect { code -> fail("El core falló (código $code)") } }
+            lifecycleScope.launch {
+                view.getGLRetroErrors().collect { code ->
+                    coreError = true
+                    fail("El core falló (código $code)")
+                }
+            }
             lifecycleScope.launch {
                 view.getGLRetroEvents().collect { event ->
-                    if (event == GLRetroView.GLRetroEvents.FrameRendered) gameReady = true
+                    if (event == GLRetroView.GLRetroEvents.FrameRendered && !gameReady) {
+                        gameReady = true
+                        coreGuard.clear() // el core arrancó bien
+                    }
                 }
             }
             retroView = view
@@ -437,6 +454,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        // Salir sin que el core diera error (ni se cayera el proceso) no es un fallo del core.
+        if (!coreError) coreGuard.clear()
         vm.actions = null
         sound.release()
         super.onDestroy()
@@ -460,19 +479,6 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             tmp.writeBytes(bytes)
             if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
         }.onFailure { Log.e(TAG, "No se pudo guardar la SRAM", it) }
-    }
-
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     companion object {

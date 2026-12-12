@@ -20,6 +20,8 @@ import com.ginny.frontend.data.scrap.ScrapStorage
 import com.ginny.frontend.data.scrap.ScrapperSettingsRepository
 import com.ginny.frontend.data.scrap.screenscraper.ScreenScraperClient
 import com.ginny.frontend.data.scrap.steamgriddb.SteamGridDbClient
+import com.ginny.frontend.emulation.CoreLaunchGuard
+import com.ginny.frontend.emulation.CoreRepository
 import com.ginny.frontend.launch.GameLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,9 @@ class AppContainer(context: Context) {
     val storageBootstrapper = StorageBootstrapper(context)
     val musicRepository = MusicRepository(context)
     val gameLauncher = GameLauncher(settingsRepository)
+    /** Cores de la emulación integrada: incluidos en el APK o importados por el usuario. */
+    val coreRepository = CoreRepository(context)
+    val coreLaunchGuard = CoreLaunchGuard(context)
     /** Credenciales y opciones del scrapper. Las credenciales van a `ginny.cfg` solo si el usuario lo activa (opt-in). */
     val scrapperSettingsRepository = ScrapperSettingsRepository(context)
     val configRepository = GinnyConfigRepository(context, settingsRepository, scrapperSettingsRepository)

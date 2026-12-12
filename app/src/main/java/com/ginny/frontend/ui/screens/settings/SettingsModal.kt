@@ -210,6 +210,7 @@ fun SettingsModal(
                             when (section) {
                                 SettingsSection.Interfaz -> InterfazOptions(viewModel)
                                 SettingsSection.Carpetas -> CarpetasOptions(viewModel, contextSystem)
+                                SettingsSection.Cores -> CoresOptions(viewModel)
                                 SettingsSection.Scrapper -> ScrapperOptions(viewModel, onOpenScrapLaunch, onOpenScrapProgress, onRequestSaveCredentials)
                                 SettingsSection.Creditos -> CreditosOptions()
                                 SettingsSection.Sistemas -> Unit // tiene su propio diseño (arriba)

@@ -16,6 +16,8 @@ import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.data.model.favoriteKey
 import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.emulation.GameShader
+import com.ginny.frontend.emulation.InternalCore
+import com.ginny.frontend.emulation.InternalCores
 import com.ginny.frontend.emulation.PauseHotkeyPreset
 import com.ginny.frontend.emulation.RetroPadMapping
 import com.ginny.frontend.ui.theme.ThemeMode
@@ -48,6 +50,7 @@ class SettingsRepository(private val context: Context) {
 
         fun emulatorFor(systemId: SystemId) = stringPreferencesKey("emulator_${systemId.name}")
         fun coreFor(systemId: SystemId) = stringPreferencesKey("core_${systemId.name}")
+        fun internalCoreFor(systemId: SystemId) = stringPreferencesKey("internal_core_${systemId.name}")
         fun shaderFor(systemId: SystemId) = stringPreferencesKey("emulation_shader_${systemId.name}")
         fun retroPadFor(systemId: SystemId) = stringPreferencesKey("emulation_retropad_${systemId.name}")
         fun buttonFor(button: LogicalButton) = intPreferencesKey("button_${button.name}")
@@ -270,6 +273,16 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setEmulationHotkey(preset: PauseHotkeyPreset) {
         context.dataStore.edit { it[Keys.EMULATION_HOTKEY] = preset.name }
+    }
+
+    /** Core integrado elegido para un sistema; si el guardado ya no existe o no sirve para él, el de por defecto. */
+    fun internalCoreFor(systemId: SystemId): Flow<InternalCore?> = context.dataStore.data.map { prefs ->
+        val stored = prefs[Keys.internalCoreFor(systemId)]?.let(InternalCores::byId)
+        stored?.takeIf { systemId in it.systems } ?: InternalCores.defaultFor(systemId)
+    }
+
+    suspend fun setInternalCoreFor(systemId: SystemId, coreId: String) {
+        context.dataStore.edit { it[Keys.internalCoreFor(systemId)] = coreId }
     }
 
     /** Shader elegido para un sistema en el menú de pausa del juego integrado. */

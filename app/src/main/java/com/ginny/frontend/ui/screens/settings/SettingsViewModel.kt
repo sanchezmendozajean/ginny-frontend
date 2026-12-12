@@ -33,6 +33,7 @@ data class ScanProgressEntry(val systemDisplayName: String, val gameCount: Int)
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val settings = container.settingsRepository
+    val coreRepository = container.coreRepository
     val musicRepository = container.musicRepository
     val assetRepository = container.assetRepository
     val scrapper = container.scrapperSettingsRepository
@@ -223,6 +224,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setEmulator(systemId: SystemId, emulator: EmulatorTarget) = viewModelScope.launch {
         settings.setEmulatorFor(systemId, emulator)
         container.configRepository.requestSync()
+    }
+
+    fun setInternalCore(systemId: SystemId, coreId: String) = viewModelScope.launch {
+        settings.setInternalCoreFor(systemId, coreId)
     }
 
     fun setCore(systemId: SystemId, coreId: String) = viewModelScope.launch {

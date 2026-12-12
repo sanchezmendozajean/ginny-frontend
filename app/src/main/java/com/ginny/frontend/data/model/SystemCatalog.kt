@@ -18,6 +18,7 @@ object SystemCatalog {
             displayName = "Nintendo Entertainment System",
             romExtensions = setOf("nes", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
@@ -36,6 +37,7 @@ object SystemCatalog {
             displayName = "Super Nintendo",
             romExtensions = setOf("sfc", "smc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
@@ -52,6 +54,7 @@ object SystemCatalog {
             displayName = "Game Boy",
             romExtensions = setOf("gb", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
@@ -67,6 +70,7 @@ object SystemCatalog {
             displayName = "Game Boy Color",
             romExtensions = setOf("gbc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
@@ -115,6 +119,7 @@ object SystemCatalog {
             displayName = "Sega Genesis / Mega Drive",
             romExtensions = setOf("md", "gen", "bin", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,

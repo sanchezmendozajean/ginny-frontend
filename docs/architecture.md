@@ -188,8 +188,8 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 
 ## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
 
-> Estado: **fase 3** (shaders y definir botones; solo GBA con mGBA). Las fases siguientes (resto de cores,
-> «instalar y jugar») están en el plan; esta sección se amplía al cerrar cada una.
+> Estado: **fase 4** (los 5 cores del MVP, selector de core y Configuración → Cores). Falta la fase 5 («instalar y
+> jugar»); esta sección se amplía al cerrar cada fase.
 
 Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
 (`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
@@ -202,8 +202,8 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `sendKeyEvent` / `sendMotionEvent`, `serializeState` / `unserializeState`, `serializeSRAM` / `unserializeSRAM`,
   `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
   (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
-- **Cores**: `.so` de arm64-v8a del buildbot de libretro en `app/src/main/jniLibs/arm64-v8a/` (hoy
-  `mgba_libretro_android.so`). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
+- **Cores**: `.so` de arm64-v8a del buildbot de libretro en `app/src/main/jniLibs/arm64-v8a/`: mGBA (GBA, y también
+  GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
   `applicationInfo.nativeLibraryDir` sirva de ruta para `dlopen`. `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
   otras ABI (no instala en emuladores x86 de Android Studio). Catálogo en `emulation/InternalCore.kt`.
 - **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
@@ -222,6 +222,31 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
 - **Música de fondo**: se pausa sola porque `MainActivity.onPause` ya llama a `pauseMusic()` al quedar detrás de
   `EmulationActivity`, y se reanuda en su `onResume`. La Activity crea su propio `SoundManager(withMusic = false)`
   solo para los efectos del menú (`playOpenModalSound`, `playFocusSound`, `playActivateSound`, `playBackSound`).
+
+### Cores: selección, importación y core roto (fase 4)
+
+- **Catálogo** (`emulation/InternalCore.kt`): id, nombre, `soFileName` y sistemas de cada core; `InternalCores.defaultFor`
+  da el de por defecto (NES FCEUmm, SNES Snes9x, GB/GBC Gambatte, GBA mGBA, Genesis Genesis Plus GX).
+  `EmulatorTarget.GINNY` está en `availableEmulators` de NES, SNES, GB, GBC, GBA y Genesis, **sin ser el predeterminado**
+  (eso es la fase 5). El core elegido por sistema se guarda en DataStore (`internal_core_<SISTEMA>`,
+  `SettingsRepository.internalCoreFor`) y `GameLauncher` lo pasa en `LaunchRequest.internalCoreId`. En Configuración →
+  Sistemas, con «Ginny (integrado)» elegido, aparece el selector de core (solo si el sistema tiene más de uno: GB y GBC
+  pueden usar Gambatte o mGBA).
+- **`CoreRepository`**: `resolve(core)` devuelve el `.so` importado (`filesDir/cores/<soFileName>`) si existe y, si no, el
+  incluido (`nativeLibraryDir`). `scan(carpeta)` (SAF, sin recursión) acepta archivos cuyo nombre coincide con un
+  `soFileName` o `<soFileName>.zip` (se descomprime en memoria), valida que sea ELF de 64 bits con `e_machine == 0xB7`
+  (AArch64) y deja los válidos en `cacheDir/cores-import/`; lo demás se lista como «ignorado» con el motivo.
+  `import(...)` **copia** (a un `.tmp` y renombra) a la carpeta privada: Android no deja `dlopen` desde el
+  almacenamiento compartido ni desde SAF. Metadatos en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño,
+  SHA-256). `revertToBundled` borra la copia.
+- **Configuración → Cores** (`CoresOptions`): origen de cada core («Incluido en Ginny» / «Importado el … · SHA …»),
+  «Volver al incluido», e «Importar cores desde carpeta…» con el resultado («Encontrados: … ; Ignorados: N») y
+  confirmación antes de copiar.
+- **Core roto** (`CoreLaunchGuard`): al abrir un juego con un core importado se anota «arrancando con X» en
+  `SharedPreferences` (con `commit()`, síncrono: si el core mata el proceso, DataStore no llegaría a escribir) y se borra
+  con el primer frame o al salir sin error del core. `MainActivity.onResume` mira si quedó la marca y muestra
+  `CoreFailureModal` («¿Volver al incluido?»; A revierte, B conserva).
+- **Save states y cores**: cada estado guarda el SHA-256 del core que lo creó; cargarlo con otro core pide confirmar.
 
 ### Menú de pausa (fase 2)
 

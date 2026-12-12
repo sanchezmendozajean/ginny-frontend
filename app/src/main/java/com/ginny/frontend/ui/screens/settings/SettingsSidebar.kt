@@ -39,6 +39,7 @@ enum class SettingsSection(val label: String) {
     Interfaz("Interfaz"),
     Carpetas("Carpetas"),
     Sistemas("Sistemas"), // antes "Emuladores": emulador, core y carpeta de ROMs de cada sistema
+    Cores("Cores"), // cores de la emulación integrada: origen, importar desde carpeta, volver al incluido
     Scrapper("Scrapper"), // credenciales de SteamGridDB / ScreenScraper y qué descargar
     Creditos("Créditos"), // a quién se deben la música, los datos, el arte y las bibliotecas
 }

@@ -21,6 +21,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.ginny.frontend.audio.SoundManager
+import com.ginny.frontend.emulation.InternalCore
+import com.ginny.frontend.emulation.InternalCores
+import com.ginny.frontend.emulation.ui.CoreFailureModal
 import com.ginny.frontend.data.ButtonMapping
 import com.ginny.frontend.data.LogicalButton
 import com.ginny.frontend.data.model.ButtonLayout
@@ -169,6 +172,14 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { settingsOpen.value = true },
                         onGameModalOpenChanged = { gameModalOpen = it },
                     )
+                    // Un core importado que no arrancó el juego: se ofrece volver al incluido.
+                    coreFailure.value?.let { core ->
+                        CoreFailureModal(
+                            coreName = core.displayName,
+                            onRevert = { resolveCoreFailure(revert = true) },
+                            onKeep = { resolveCoreFailure(revert = false) },
+                        )
+                    }
                 }
             }
         }
@@ -189,6 +200,28 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         soundManager.resumeMusic()
+        checkCoreFailure()
+    }
+
+    /** El core importado que dejó la marca de «arrancando» sin borrar (falló o cerró el proceso); null = ninguno. */
+    private val coreFailure = mutableStateOf<InternalCore?>(null)
+
+    private fun checkCoreFailure() {
+        val container = (application as GinnyApplication).container
+        val core = container.coreLaunchGuard.pendingFailure()?.let(InternalCores::byId)
+        if (core != null && container.coreRepository.isImported(core)) {
+            coreFailure.value = core
+        } else {
+            container.coreLaunchGuard.clear() // la marca no corresponde a nada que se pueda revertir
+        }
+    }
+
+    private fun resolveCoreFailure(revert: Boolean) {
+        val core = coreFailure.value ?: return
+        val container = (application as GinnyApplication).container
+        if (revert) container.coreRepository.revertToBundled(core)
+        container.coreLaunchGuard.clear()
+        coreFailure.value = null
     }
 
     override fun onPause() {
@@ -208,6 +241,17 @@ class MainActivity : ComponentActivity() {
      * funcionar siempre. Lo que no se maneja aquí sigue su camino hacia Compose (ej. la cruceta).
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (coreFailure.value != null) {
+            // Aviso de core importado roto: A vuelve al incluido, B lo conserva; nada más recibe teclas.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                when (buttonMapping.buttonForKeyCode(event.keyCode)) {
+                    LogicalButton.A -> resolveCoreFailure(revert = true)
+                    LogicalButton.B -> resolveCoreFailure(revert = false)
+                    else -> Unit
+                }
+            }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN) {
             val button = buttonMapping.buttonForKeyCode(event.keyCode)
             when (button) {

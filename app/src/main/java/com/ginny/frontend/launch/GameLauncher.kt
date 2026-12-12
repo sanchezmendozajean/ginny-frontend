@@ -5,7 +5,6 @@ import com.ginny.frontend.data.SettingsRepository
 import com.ginny.frontend.data.model.EmulatorTarget
 import com.ginny.frontend.data.model.GameEntry
 import com.ginny.frontend.data.model.SystemCatalog
-import com.ginny.frontend.emulation.InternalCores
 import kotlinx.coroutines.flow.first
 
 /** Use-case that resolves the user's configured emulator/core/package for a system and launches a game. */
@@ -23,7 +22,7 @@ class GameLauncher(private val settingsRepository: SettingsRepository) {
         } else null
 
         val internalCoreId = if (emulator == EmulatorTarget.GINNY) {
-            InternalCores.defaultFor(game.systemId)?.id
+            settingsRepository.internalCoreFor(game.systemId).first()?.id
                 ?: return LaunchResult.Failed("No hay un core integrado para ${game.systemId}")
         } else null
 
