@@ -197,6 +197,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val view = retroView ?: return
         if (!gameReady || vm.shown) return
         releaseInputs(view)
+        menuAxisX = 0
+        menuAxisY = 0
         emulationPaused = true
         view.frameSpeed = 0
         view.audioEnabled = false
@@ -326,14 +328,42 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val isJoystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
         if (!isJoystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
+        if (vm.shown) {
+            // Con el menú abierto, la cruceta (hat) o el stick izquierdo navegan el menú. Si no se atendieran aquí, el
+            // sistema los convertiría en teclas DPAD solo cuando nadie consume el evento, y este método lo consume.
+            navigateMenuWithAxes(event)
+            return true
+        }
         val view = retroView
-        if (view != null && !vm.shown) {
+        if (view != null) {
             val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), port)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), port)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), port)
         }
         return true
+    }
+
+    private var menuAxisX = 0
+    private var menuAxisY = 0
+
+    /** Convierte los ejes de cruceta / stick en pulsaciones de cruceta del menú (una por cada cambio de dirección). */
+    private fun navigateMenuWithAxes(event: MotionEvent) {
+        fun direction(value: Float) = when {
+            value > AXIS_THRESHOLD -> 1
+            value < -AXIS_THRESHOLD -> -1
+            else -> 0
+        }
+        val x = direction(event.getAxisValue(MotionEvent.AXIS_HAT_X)).takeIf { it != 0 } ?: direction(event.getAxisValue(MotionEvent.AXIS_X))
+        val y = direction(event.getAxisValue(MotionEvent.AXIS_HAT_Y)).takeIf { it != 0 } ?: direction(event.getAxisValue(MotionEvent.AXIS_Y))
+        if (x != menuAxisX) {
+            menuAxisX = x
+            if (x != 0) vm.onButton(if (x > 0) LogicalButton.DPAD_RIGHT else LogicalButton.DPAD_LEFT)
+        }
+        if (y != menuAxisY) {
+            menuAxisY = y
+            if (y != 0) vm.onButton(if (y > 0) LogicalButton.DPAD_DOWN else LogicalButton.DPAD_UP)
+        }
     }
 
     // --- Ciclo de vida y pantalla ---------------------------------------------------------------------------
@@ -411,6 +441,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         private const val EXTRA_CORE = "ginny.core"
         private const val EXTRA_FILE_NAME = "ginny.romFileName"
         private const val EXTRA_TITLE = "ginny.title"
+        private const val AXIS_THRESHOLD = 0.5f
 
         /** Teclas de gamepad que se reenvían al core (las mismas que reconoce LibretroDroid). */
         private val GAMEPAD_KEYS = setOf(
