@@ -137,7 +137,7 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                     subtitle = when {
                         !installed -> "No está en el sistema · usa «Descargar cores» o «Importar»"
                         origin is CoreOrigin.Imported ->
-                            "Importado el ${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(origin.importedAtMillis))} · " +
+                            "Importado el ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(origin.importedAtMillis))} · " +
                                 "SHA ${origin.sha256.take(8)} · ${origin.sourceName}"
                         else -> "Incluido en Ginny"
                     },
