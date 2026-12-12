@@ -83,6 +83,7 @@ import com.ginny.frontend.data.LogicalButton
 import com.ginny.frontend.data.model.EmulatorTarget
 import com.ginny.frontend.data.model.GameEntry
 import com.ginny.frontend.data.model.SystemCatalog
+import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.data.model.favoriteKey
 import com.ginny.frontend.data.scrap.GameAssets
 import com.ginny.frontend.launch.LaunchResult
@@ -149,7 +150,9 @@ fun GameModal(
     onClose: () -> Unit,
     /** Inicia el scrapeo del juego (Sí = "Todo", reemplazando lo guardado). Lo atiende GinnyApp. */
     onStartScrap: (game: GameEntry, overwrite: Boolean) -> Unit = { _, _ -> },
-    /** Hay otro modal encima (el de avance del scrapeo): el modal del juego no responde a teclas. */
+    /** Abre Configuración → Sistemas en el sistema dado (opción «Configuración» del menú «Más»). Lo atiende GinnyApp. */
+    onOpenSystemSettings: (SystemId) -> Unit = {},
+    /** Hay otro modal encima (el de avance del scrapeo o Configuración): el modal del juego no responde a teclas. */
     blocked: Boolean = false,
     /** Hay un scrapeo en curso (para refrescar la información al terminar). */
     scrapping: Boolean = false,
@@ -202,6 +205,7 @@ fun GameModal(
                 buttonMapping = buttonMapping,
                 onClose = onClose,
                 onOpenDialog = { dialog = it },
+                onOpenSystemSettings = { onOpenSystemSettings(shown.systemId) },
                 inputBlocked = dialog != null || blocked,
                 cardWidth = cardWidth,
                 scrapping = scrapping,
@@ -259,6 +263,8 @@ private fun GameCard(
     onClose: () -> Unit,
     /** Abre un diálogo del menú de tres puntos. */
     onOpenDialog: (GameDialog) -> Unit,
+    /** Abre la configuración del sistema de este juego. */
+    onOpenSystemSettings: () -> Unit,
     /** Hay un diálogo u otro modal encima: la tarjeta cede el foco y lo recupera al quedar libre. */
     inputBlocked: Boolean,
     /** Hay un scrapeo en curso: al terminar se vuelve a leer lo guardado (información y caja). */
@@ -326,7 +332,7 @@ private fun GameCard(
     // El modal **no se cierra** al lanzar: la capa negra vive en él y, si desapareciera, la interfaz volvería a
     // verse mientras Android anima el cambio de aplicación. Al regresar al frontend se aclara solo (ver abajo).
     var launching by remember(game) { mutableStateOf(false) }
-    // Menú "Más" (Scrappear, Cambiar icono, Eliminar): se abre con el botón o con Y.
+    // Menú "Más" (Scrappear, Cambiar icono, favoritos, Configuración, Eliminar): se abre con el botón o con Y.
     var menuOpen by remember(game) { mutableStateOf(false) }
     var spinTrigger by remember(game) { mutableIntStateOf(0) }
 
@@ -588,6 +594,7 @@ private fun GameCard(
                 onToggleFavorite = { scope.launch { viewModel.toggleFavorite(game) } },
                 onScrap = { onOpenDialog(GameDialog.ScrapOptions) },
                 onChangeIcon = { onOpenDialog(GameDialog.ChangeIcon) },
+                onSettings = onOpenSystemSettings,
                 onDelete = { onOpenDialog(GameDialog.ConfirmDelete) },
                 onClosed = { runCatching { focusRequester.requestFocus() } },
             )
@@ -711,7 +718,7 @@ private class MenuEntry(val label: String, val color: Color, val action: () -> U
 
 /**
  * Botón "Más" (con el ícono de Y) en la esquina del modal. Abre un menú con "Scrappear", "Cambiar icono",
- * "Agregar a favoritos" / "Quitar de favoritos" y "Eliminar" (en rojo). [expanded] lo controla el modal: Y también lo abre.
+ * "Agregar a favoritos" / "Quitar de favoritos", "Configuración" (la del sistema del juego) y "Eliminar" (en rojo). [expanded] lo controla el modal: Y también lo abre.
  *
  * Con el mando, ya abierto: arriba / abajo mueven la opción resaltada, A la elige y B (o Y, o izquierda) lo cierra.
  */
@@ -724,6 +731,7 @@ private fun GameMenuButton(
     onToggleFavorite: () -> Unit,
     onScrap: () -> Unit,
     onChangeIcon: () -> Unit,
+    onSettings: () -> Unit,
     onDelete: () -> Unit,
     /** El menú se cerró (con o sin elegir): el modal recupera el foco de teclas. */
     onClosed: () -> Unit,
@@ -735,6 +743,7 @@ private fun GameMenuButton(
         MenuEntry("Scrappear", palette.ink, onScrap),
         MenuEntry("Cambiar icono", palette.ink, onChangeIcon),
         MenuEntry(if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos", palette.ink, onToggleFavorite),
+        MenuEntry("Configuración", palette.ink, onSettings),
         MenuEntry("Eliminar", DeleteRed, onDelete),
     )
     // Dónde está el botón (en la raíz), para anclar el menú. Se lee al abrirlo: Y también lo abre, así que se calcula aquí.

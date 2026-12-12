@@ -80,6 +80,8 @@ fun SettingsModal(
     onRequestSaveCredentials: () -> Unit = {},
     /** El sistema abierto o seleccionado, para "Escanear el sistema X" en Carpetas; null si no hay. */
     contextSystem: SystemId? = null,
+    /** Sección con la que se abre; null = Interfaz. */
+    initialSection: SettingsSection? = null,
 ) {
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         val palette = GinnyThemes.current
@@ -92,8 +94,8 @@ fun SettingsModal(
             factory = viewModelFactory { initializer { SettingsViewModel(container) } },
         )
 
-        // Sección elegida. Se reinicia en Interfaz cada vez que se abre el modal.
-        var section by remember { mutableStateOf(SettingsSection.Interfaz) }
+        // Sección elegida. Se reinicia en Interfaz (o en [initialSection]) cada vez que se abre el modal.
+        var section by remember { mutableStateOf(initialSection ?: SettingsSection.Interfaz) }
 
         // Foco por cruceta: en la lista de secciones (nav.active = false) o en las opciones de la sección.
         val density = LocalDensity.current
@@ -103,7 +105,7 @@ fun SettingsModal(
                 scope = scope,
                 rowTolerancePx = with(density) { 10.dp.toPx() },
                 edgeMarginPx = with(density) { (SettingsFadeHeight + 8.dp).toPx() },
-            )
+            ).also { it.selectSection(section.ordinal) } // la barra lateral empieza sobre la sección inicial
         }
         nav.buttonMapping = buttonMapping
         nav.sound = sound
