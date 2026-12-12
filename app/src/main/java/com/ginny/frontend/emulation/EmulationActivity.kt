@@ -80,6 +80,9 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     private var sramFile: File? = null
     private val romCacheDir get() = File(cacheDir, "rom")
     private var saveStates: SaveStateRepository? = null
+    private var userSync: UserSaveSync? = null
+    private var statesDir: File? = null
+    private var gameBaseName: String = ""
     private var coreId = ""
 
     /** La emulación está congelada por nuestra pausa (frameSpeed 0 + audio apagado). */
@@ -164,11 +167,18 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val system = File(getExternalFilesDir(null), "bios").apply { mkdirs() }
         val sram = File(saves, "$gameBase.srm")
         sramFile = sram
-        saveStates = SaveStateRepository(File(getExternalFilesDir(null), "states/${systemId.folderName}/$gameBase"))
+        val states = File(getExternalFilesDir(null), "states/${systemId.folderName}/$gameBase")
+        saveStates = SaveStateRepository(states)
+        statesDir = states
+        gameBaseName = gameBase
+        val sync = UserSaveSync(applicationContext, settings)
+        userSync = sync
 
         lifecycleScope.launch {
             val prepared = runCatching {
                 withContext(Dispatchers.IO) {
+                    // Lo más nuevo de la Carpeta de Usuario (p. ej. traído por Syncthing) pasa a la copia local.
+                    sync.pull(systemId, gameBase, saves, states)
                     val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
                     vm.currentCoreSha = CoreRepository.sha256(corePath)
                     saveStates?.list()?.let { vm.slots = it }
@@ -291,6 +301,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     .onFailure { Log.e(TAG, "No se pudo guardar el estado", it) }
                     .isSuccess
             }
+            if (ok) pushSlotToUserFolder(repo.idFor(index))
             vm.slots = withContext(Dispatchers.IO) { repo.list() }
             vm.showMessage(if (ok) "Guardado en slot $index" else "No se pudo guardar el estado")
         }
@@ -336,6 +347,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         lifecycleScope.launch {
             withContext(Dispatchers.Default) {
                 runCatching { repo.write(SaveStateRepository.AUTO_INDEX, view.serializeState(), pendingShot, coreId, sha) }
+                    .onSuccess { pushSlotToUserFolder(repo.idFor(SaveStateRepository.AUTO_INDEX)) }
                     .onFailure { Log.e(TAG, "No se pudo guardar el estado de salida", it) }
             }
             finish()
@@ -473,7 +485,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         overridePendingTransition(0, 0)
     }
 
-    /** Escribe la SRAM del juego (las partidas guardadas dentro del propio juego) en `saves/<sistema>/<juego>.srm`. */
+    /** Escribe la SRAM del juego (las partidas guardadas dentro del propio juego) en `saves/<sistema>/<juego>.srm` y la copia a la Carpeta de Usuario. */
     private fun saveSram() {
         val view = retroView ?: return
         val file = sramFile ?: return
@@ -484,7 +496,15 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeBytes(bytes)
             if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+            systemId?.let { userSync?.pushSram(it, file) }
         }.onFailure { Log.e(TAG, "No se pudo guardar la SRAM", it) }
+    }
+
+    /** Copia un slot recién guardado a la Carpeta de Usuario (en segundo plano; ver [UserSaveSync]). */
+    private fun pushSlotToUserFolder(slotId: String) {
+        val system = systemId ?: return
+        val dir = statesDir ?: return
+        userSync?.pushStateSlot(system, gameBaseName, dir, slotId)
     }
 
     companion object {

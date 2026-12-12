@@ -233,6 +233,11 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `gameFileBytes` LibretroDroid le da `data = null` y el core rechaza el juego («El core falló (código 1)» =
   `ERROR_LOAD_GAME`). Por ruta funcionan los cores de ambos tipos (si no hace falta la ruta, LibretroDroid lee el archivo).
   Se conserva el nombre y la extensión originales y la carpeta se borra al cerrar el juego.
+- **Espejo en la Carpeta de Usuario** (`UserSaveSync`): la copia de trabajo sigue siendo local, y las partidas se
+  duplican en `<Carpeta de Usuario>/Saves/<sistema>/<juego>.srm` y `.../States/<sistema>/<juego>/<slot>.*` (para
+  Syncthing y copias). Al abrir un juego, `pull` trae a local lo que en la Carpeta de Usuario sea más nuevo (tolerancia
+  2 s) o falte; tras guardar la SRAM o un slot, `push` copia en segundo plano, en orden y a nivel de proceso (sobrevive
+  al cierre de la Activity). Sin Carpeta de Usuario o con error, el juego sigue solo en local.
 - **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
   `saveRAMState` al iniciar y se escribe (archivo temporal + renombrado) en `onPause`, **antes** de `super.onPause()`:
   con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda
