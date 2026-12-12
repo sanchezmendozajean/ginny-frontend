@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import com.ginny.frontend.emulation.CoreOrigin
 import com.ginny.frontend.emulation.CoreScanResult
 import com.ginny.frontend.emulation.InternalCores
 import com.ginny.frontend.ui.components.settings.GinnyButton
+import com.ginny.frontend.ui.components.settings.LocalSettingsNav
 import com.ginny.frontend.ui.components.settings.SettingsDivider
 import com.ginny.frontend.ui.components.settings.SettingsGroup
 import com.ginny.frontend.ui.components.settings.SettingsRow
@@ -36,6 +38,7 @@ import com.ginny.frontend.ui.components.settings.SettingsStackedRow
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -57,6 +60,16 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     var scan by remember { mutableStateOf<CoreScanResult?>(null) }
     var downloading by remember { mutableStateOf<String?>(null) }
     var exportStatus by remember { mutableStateOf<String?>(null) }
+    var importNotice by remember { mutableStateOf<String?>(null) }
+
+    // El bloque «Resultado» sale debajo de todo: al aparecer, se lleva a la vista (si no, parece que no pasó nada).
+    val nav = LocalSettingsNav.current
+    LaunchedEffect(scan != null) {
+        if (scan != null) {
+            delay(100) // a que se dibuje el bloque y el panel conozca su nuevo largo
+            nav?.scroll?.let { it.animateScrollTo(it.maxValue) }
+        }
+    }
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -116,6 +129,15 @@ fun CoresOptions(viewModel: SettingsViewModel) {
         }
 
         SettingsGroup("Actualizar cores") {
+            importNotice?.let { notice ->
+                Text(
+                    text = notice,
+                    fontFamily = GinnyFont, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                    color = GinnyThemes.current.accent,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                SettingsDivider()
+            }
             SettingsStackedRow(
                 title = "Descargar cores",
                 subtitle = "Baja la última versión de cada core del buildbot oficial de libretro (necesita internet). " +
@@ -126,6 +148,7 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                     enabled = downloading == null && !scanning,
                     onClick = {
                         scan = null
+                        importNotice = null
                         downloading = "Descargando..."
                         scope.launch {
                             scan = withContext(Dispatchers.IO) {
@@ -145,7 +168,7 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                 GinnyButton(
                     text = if (scanning) "Revisando..." else "Importar cores desde carpeta...",
                     enabled = !scanning && downloading == null,
-                    onClick = { pickFolder.launch(null) },
+                    onClick = { importNotice = null; pickFolder.launch(null) },
                 )
             }
             SettingsDivider()
@@ -173,16 +196,19 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                 SettingsDivider()
                 SettingsStackedRow(title = "¿Importar?") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GinnyButton("Cancelar", onClick = { repo.discard(); scan = null })
+                        GinnyButton("Cancelar", onClick = { repo.discard(); scan = null; importNotice = "Importación cancelada." })
                         GinnyButton(
                             text = "Importar ${result.found.size}",
                             primary = true,
                             enabled = result.found.isNotEmpty(),
                             onClick = {
                                 scope.launch {
+                                    val count = result.found.size
                                     withContext(Dispatchers.IO) { repo.import(result.found) }
                                     scan = null
                                     refresh++
+                                    importNotice = "Listo: $count ${if (count == 1) "core importado" else "cores importados"}."
+                                    nav?.scroll?.animateScrollTo(0) // arriba, donde cada core muestra su fecha de importación
                                 }
                             },
                         )
