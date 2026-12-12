@@ -284,7 +284,15 @@ private fun GameCard(
     // Lo guardado del juego (metadatos y caja). Se relee al abrir y cuando termina un scrapeo; mientras
     // tanto se conserva lo anterior para que la caja no desaparezca y vuelva a aparecer.
     var assets by remember(game) { mutableStateOf<GameAssets?>(null) }
-    LaunchedEffect(game, scrapping) { assets = viewModel.loadGameAssets(game) }
+    LaunchedEffect(game, scrapping) {
+        val loaded = viewModel.loadGameAssets(game)
+        assets = loaded
+        settings.setHasPanel(game, loaded.hasBox || loaded.video != null)
+    }
+    // Pista de la vez anterior: si el juego tenía caja o video, se reserva su columna desde el primer cuadro, mientras
+    // lo guardado se lee. Así el contenido no se corre cuando la caja aparece (ver GamesViewModel.loadGameAssets).
+    val panelKeys by settings.gamesWithPanelKeys.collectAsState(initial = null)
+    val expectPanel = panelKeys?.contains(game.favoriteKey()) == true
     val scroll = rememberScrollState()
     val videoVolume by settings.videoVolume.collectAsState(initial = 0.5f)
     // Con el video encendido, la caja se desvanece y el video se reproduce en su lugar.
@@ -293,9 +301,11 @@ private fun GameCard(
     val contentWidth = cardWidth - 40.dp
     // Con otra pantalla conectada, la caja y el video van allí (a pantalla completa) y no a la derecha de la tarjeta.
     val otherDisplay = rememberOtherDisplay()
-    val hasPanelAssets = assets?.hasBox == true || assets?.video != null
+    // Mientras no se haya leído lo guardado (assets == null) vale la pista de la vez anterior.
+    val hasPanelAssets = if (assets == null) expectPanel else assets?.hasBox == true || assets?.video != null
     val onOtherDisplay = otherDisplay != null && hasPanelAssets
-    val showBox = !onOtherDisplay && shouldShowSideBox(assets, contentWidth)
+    val showBox = !onOtherDisplay &&
+        (if (assets == null) shouldReserveSideBox(expectPanel, contentWidth) else shouldShowSideBox(assets, contentWidth))
     val boxWidth = sideBoxWidth(contentWidth)
     val hasVideo = (showBox || onOtherDisplay) && assets?.video != null
     val videoPlaying = videoOn && hasVideo
@@ -551,6 +561,10 @@ private fun GameCard(
             // Caja en 3D: a la derecha, a toda la altura del cuerpo y siempre visible (no se desplaza con el
             // contenido). Solo en pantallas anchas y si el juego tiene alguna cara de caja guardada.
             val boxAssets = assets
+            if (showBox && boxAssets == null) {
+                // La caja aún no se leyó, pero se espera: se reserva su lugar y aparece después sin mover nada.
+                Spacer(Modifier.width(boxWidth).fillMaxHeight())
+            }
             if (showBox && boxAssets != null) {
                 GameSidePanel(
                     assets = boxAssets,

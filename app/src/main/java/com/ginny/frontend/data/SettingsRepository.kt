@@ -44,6 +44,7 @@ class SettingsRepository(private val context: Context) {
         val BUTTON_LAYOUT = stringPreferencesKey("button_layout")
         val SWAP_DISPLAYS = booleanPreferencesKey("swap_displays")
         val EMULATION_HOTKEY = stringPreferencesKey("emulation_pause_hotkey")
+        val GAMES_WITH_PANEL = stringSetPreferencesKey("games_with_side_panel")
 
         fun emulatorFor(systemId: SystemId) = stringPreferencesKey("emulator_${systemId.name}")
         fun coreFor(systemId: SystemId) = stringPreferencesKey("core_${systemId.name}")
@@ -160,6 +161,21 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.FAVORITE_GAMES].orEmpty()
             prefs[Keys.FAVORITE_GAMES] = if (favorite) current + game.favoriteKey() else current - game.favoriteKey()
+        }
+    }
+
+    /**
+     * Juegos que la última vez que se abrió su modal tenían caja o video guardados (clave = [favoriteKey]). Es una
+     * pista local, no se sincroniza: el modal reserva desde el primer cuadro el espacio de la columna de la caja,
+     * porque leer lo guardado (SAF) tarda y, sin la pista, el contenido saltaba al llegar la caja.
+     */
+    val gamesWithPanelKeys: Flow<Set<String>> = context.dataStore.data.map { it[Keys.GAMES_WITH_PANEL].orEmpty() }
+
+    suspend fun setHasPanel(game: GameEntry, hasPanel: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.GAMES_WITH_PANEL].orEmpty()
+            val key = game.favoriteKey()
+            if ((key in current) != hasPanel) prefs[Keys.GAMES_WITH_PANEL] = if (hasPanel) current + key else current - key
         }
     }
 
