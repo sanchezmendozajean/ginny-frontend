@@ -198,7 +198,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
 
 - **Dependencia**: LibretroDroid `0.14.0` desde JitPack (`maven("https://jitpack.io")` limitado a su grupo en
   `settings.gradle.kts`). Se verificó contra el código fuente de la 0.14.0: `GLRetroView(context, GLRetroViewData)`,
-  `GLRetroViewData.{coreFilePath, gameFileBytes, systemDirectory, savesDirectory, saveRAMState, shader}`,
+  `GLRetroViewData.{coreFilePath, gameFilePath, systemDirectory, savesDirectory, saveRAMState, shader}`,
   `sendKeyEvent` / `sendMotionEvent`, `serializeState` / `unserializeState`, `serializeSRAM` / `unserializeSRAM`,
   `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
   (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
@@ -209,9 +209,12 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
 - **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
   `EmulationActivity` con la URI del ROM como `data` y extras (sistema, core, nombre del archivo); `GameLauncher`
   resuelve el core integrado (por ahora el primero del catálogo que soporta el sistema).
-- **ROM**: `RomLoader` lee la URI SAF con `contentResolver.openInputStream` y pasa los **bytes** al core
-  (`gameFileBytes`; opción A del plan, válida para mGBA porque no necesita ruta). Un `.zip` se descomprime en memoria
-  y se usa su primer archivo con extensión de ROM. Tope de 128 MB.
+- **ROM**: `RomLoader` lee la URI SAF con `contentResolver.openInputStream`. Un `.zip` se descomprime en memoria y se
+  usa su primer archivo con extensión de ROM. Tope de 128 MB. `EmulationActivity` lo escribe en `cacheDir/rom/<nombre>`
+  y se lo pasa al core **por ruta** (`gameFilePath`), no como bytes: FCEUmm declara `need_fullpath` y con
+  `gameFileBytes` LibretroDroid le da `data = null` y el core rechaza el juego («El core falló (código 1)» =
+  `ERROR_LOAD_GAME`). Por ruta funcionan los cores de ambos tipos (si no hace falta la ruta, LibretroDroid lee el archivo).
+  Se conserva el nombre y la extensión originales y la carpeta se borra al cerrar el juego.
 - **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
   `saveRAMState` al iniciar y se escribe (archivo temporal + renombrado) en `onPause`, **antes** de `super.onPause()`:
   con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda

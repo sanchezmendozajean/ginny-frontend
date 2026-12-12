@@ -78,6 +78,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     /** True cuando el core ya dibujó su primer frame: antes no hay juego cargado y no se puede pedir estado ni SRAM. */
     @Volatile private var gameReady = false
     private var sramFile: File? = null
+    private val romCacheDir get() = File(cacheDir, "rom")
     private var saveStates: SaveStateRepository? = null
     private var coreId = ""
 
@@ -172,7 +173,12 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
                     vm.currentCoreSha = CoreRepository.sha256(corePath)
                     saveStates?.list()?.let { vm.slots = it }
-                    rom to sram.takeIf { it.isFile }?.readBytes()
+                    // Se deja en cacheDir y se carga por ruta: hay cores (FCEUmm) que exigen una ruta real y rechazan los bytes
+                    // (libretro: need_fullpath), y los que aceptan bytes también leen bien de un archivo. Se conserva el
+                    // nombre y la extensión originales, que algunos cores usan para reconocer el formato.
+                    val staged = File(romCacheDir.apply { deleteRecursively(); mkdirs() }, rom.fileName)
+                    staged.writeBytes(rom.bytes)
+                    staged to sram.takeIf { it.isFile }?.readBytes()
                 }
             }
             // Preferencias del juego integrado para este sistema: shader, controles y hotkey de pausa.
@@ -184,7 +190,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             vm.retroMapping = retroMapping
             vm.mappingButtons = RetroPadMapping.buttonsFor(systemId)
             vm.hotkeyKeys = preset.keys
-            val (rom, sramBytes) = prepared.getOrElse { e ->
+            val (romFile, sramBytes) = prepared.getOrElse { e ->
                 Log.e(TAG, "No se pudo leer el ROM", e)
                 fail("No se pudo abrir el juego: ${e.message ?: e.javaClass.simpleName}")
                 return@launch
@@ -192,7 +198,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
             val data = GLRetroViewData(this@EmulationActivity).apply {
                 coreFilePath = corePath.absolutePath
-                gameFileBytes = rom.bytes
+                gameFilePath = romFile.absolutePath
                 systemDirectory = system.absolutePath
                 savesDirectory = saves.absolutePath
                 saveRAMState = sramBytes
@@ -458,6 +464,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         if (!coreError) coreGuard.clear()
         vm.actions = null
         sound.release()
+        if (isFinishing) romCacheDir.deleteRecursively()
         super.onDestroy()
     }
 

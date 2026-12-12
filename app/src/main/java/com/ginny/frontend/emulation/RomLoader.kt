@@ -7,9 +7,9 @@ import java.io.IOException
 import java.util.zip.ZipInputStream
 
 /**
- * Convierte la URI SAF (`content://`) de un ROM en los bytes que le pasamos al core
- * ([com.swordfish.libretrodroid.GLRetroViewData.gameFileBytes]). Los ROMs de cartucho pesan pocos MB, así que se
- * leen enteros a memoria; no hace falta copiarlos a `cacheDir`. Un `.zip` se descomprime en memoria y se usa su
+ * Convierte la URI SAF (`content://`) de un ROM en los bytes del ROM (que
+ * `EmulationActivity` escribe en `cacheDir` para pasárselos al core por ruta). Los ROMs de cartucho pesan pocos MB, así
+ * que se leen enteros a memoria. Un `.zip` se descomprime en memoria y se usa su
  * primer archivo cuya extensión sea de ROM.
  */
 object RomLoader {
