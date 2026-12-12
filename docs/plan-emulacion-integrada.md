@@ -339,6 +339,8 @@ Cada fase termina con: compila, se probó en el dispositivo (Odin 2 Portal), y s
 - «Continuar donde lo dejaste» al abrir un juego con `auto.state`.
 - Avance rápido y rebobinado (estados en memoria cada N frames).
 - Menú de pausa o información del juego en la **pantalla secundaria** (`ui/display/`) en consolas de doble pantalla.
+- **Cores fuera del APK** (decidido 2026-12-12): instalarlos después por descarga o importación en vez de incluirlos
+  (el APK pesa ~22 MB más y los cores se actualizan a otro ritmo). Ver `docs/architecture.md`.
 - Más sistemas: Master System, Game Gear (Gearsystem o Genesis Plus GX), PC Engine (Beetle PCE Fast), Neo Geo Pocket.
 - Shaders de RetroArch (`.slangp`) con librashader, si los incluidos se quedan cortos.
 

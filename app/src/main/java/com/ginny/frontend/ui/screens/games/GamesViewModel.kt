@@ -93,6 +93,13 @@ class GamesViewModel(
         container.configRepository.requestSync()
     }
 
+    /** Cambia el emulador del sistema del juego (ej. al integrado, si el elegido no está instalado) y lo abre. */
+    suspend fun switchEmulatorAndLaunch(context: Context, game: GameEntry, emulator: EmulatorTarget): LaunchResult {
+        settingsRepository.setEmulatorFor(game.systemId, emulator)
+        container.configRepository.requestSync()
+        return container.gameLauncher.launch(context, game)
+    }
+
     /** "Jugar" desde el modal del juego: abre el emulador configurado para su sistema. */
     suspend fun launch(context: Context, game: GameEntry): LaunchResult =
         container.gameLauncher.launch(context, game)

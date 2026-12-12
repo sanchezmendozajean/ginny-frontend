@@ -188,8 +188,16 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 
 ## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
 
-> Estado: **fase 4** (los 5 cores del MVP, selector de core y Configuración → Cores). Falta la fase 5 («instalar y
-> jugar»); esta sección se amplía al cerrar cada fase.
+> Estado: **fase 5** (instalar y jugar). Ginny (integrado) es el emulador por defecto de NES, SNES, GB, GBC, GBA y
+> Genesis; quien ya había elegido otro lo conserva (`emulatorFor` lee primero lo guardado). Si el emulador elegido es
+> RetroArch y no está instalado, el modal del juego ofrece «Usar Ginny y jugar» (`GameDialog.SwitchToIntegrated`,
+> `GamesViewModel.switchEmulatorAndLaunch`), que lo guarda para ese sistema y abre el juego. Créditos y `licenses/`
+> cubren LibretroDroid y los 5 cores.
+>
+> **Siguiente cambio decidido (aún no hecho):** sacar los `.so` del APK (~22 MB) e instalarlos después (descarga o
+> importación), porque los cores se actualizan a otro ritmo que la app. `CoreRepository` ya resuelve «importado >
+> incluido»; faltaría quitar `jniLibs`, avisar/ofrecer la descarga al abrir un juego sin su core y un aviso de
+> bienvenida. Antes hay que confirmar en el dispositivo que `dlopen` desde `filesDir/cores/` funciona.
 
 Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
 (`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por

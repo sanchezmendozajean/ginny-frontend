@@ -23,7 +23,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fceumm", "FCEUmm", "fceumm_libretro_android.so"),
                 RetroArchCore("quicknes", "QuickNES", "quicknes_libretro_android.so"),
@@ -42,7 +42,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("snes9x", "Snes9x", "snes9x_libretro_android.so"),
                 RetroArchCore("bsnes", "bsnes", "bsnes_libretro_android.so"),
@@ -59,7 +59,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("gambatte", "Gambatte", "gambatte_libretro_android.so"),
             ),
@@ -75,7 +75,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("gambatte", "Gambatte", "gambatte_libretro_android.so"),
             ),
@@ -91,7 +91,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mgba", "mGBA", "mgba_libretro_android.so"),
                 RetroArchCore("vba_next", "VBA Next", "vba_next_libretro_android.so"),
@@ -124,7 +124,7 @@ object SystemCatalog {
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
                 RetroArchCore("picodrive", "PicoDrive", "picodrive_libretro_android.so"),

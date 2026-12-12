@@ -235,6 +235,18 @@ fun GameModal(
                         deleteScope.launch { if (vm.deleteGame(deleteContext, shown)) onClose() }
                     },
                 )
+                GameDialog.SwitchToIntegrated -> SwitchToIntegratedDialog(
+                    onCancel = { dialog = null },
+                    onConfirm = {
+                        dialog = null
+                        deleteScope.launch {
+                            val result = vm.switchEmulatorAndLaunch(deleteContext, shown, EmulatorTarget.GINNY)
+                            if (result is LaunchResult.Failed) {
+                                Toast.makeText(deleteContext, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                )
                 null -> Unit
             }
 
@@ -395,8 +407,14 @@ private fun GameCard(
                     if (!leftApp) restoreScreen()
                 }
                 is LaunchResult.EmulatorNotInstalled -> {
-                    Toast.makeText(context, "${result.emulator.displayName} no está instalado.", Toast.LENGTH_LONG).show()
                     restoreScreen()
+                    val integrated = EmulatorTarget.GINNY in SystemCatalog.byId.getValue(game.systemId).availableEmulators
+                    if (integrated && result.emulator in EmulatorTarget.RETROARCH_VARIANTS) {
+                        // Ofrece jugarlo con el emulador integrado en vez de solo avisar.
+                        onOpenDialog(GameDialog.SwitchToIntegrated)
+                    } else {
+                        Toast.makeText(context, "${result.emulator.displayName} no está instalado.", Toast.LENGTH_LONG).show()
+                    }
                 }
                 is LaunchResult.Failed -> {
                     Toast.makeText(context, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
@@ -711,7 +729,7 @@ private fun buttonText(color: Color) = androidx.compose.ui.text.TextStyle(
 )
 
 /** Diálogos que abre el menú "Más" del modal del juego. */
-enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon }
+enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated }
 
 /** Una opción del menú "Más". */
 private class MenuEntry(val label: String, val color: Color, val action: () -> Unit)

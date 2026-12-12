@@ -128,6 +128,27 @@ fun ConfirmDeleteDialog(gameName: String, onCancel: () -> Unit, onConfirm: () ->
     }
 }
 
+/** El emulador elegido para el sistema no está instalado y el sistema se puede jugar con Ginny (integrado). */
+@Composable
+fun SwitchToIntegratedDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val palette = GinnyThemes.current
+    DialogCard(onDismiss = onCancel, contentWidth = 392.dp, focusLast = true) {
+        DialogTitle("Emulador no instalado")
+        Text(
+            text = "El emulador elegido para este sistema no está instalado. ¿Quieres usar Ginny (integrado) para este sistema? " +
+                "Puedes cambiarlo después en Configuración > Sistemas.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Cancelar", onClick = onCancel)
+            GinnyButton("Usar Ginny y jugar", primary = true, onClick = onConfirm)
+        }
+    }
+}
+
 /** Botón de acción destructiva: misma forma que [GinnyButton], en rojo. */
 @Composable
 private fun DangerButton(text: String, onClick: () -> Unit) {
