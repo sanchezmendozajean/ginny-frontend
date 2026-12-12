@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ginny.frontend.data.model.BundledMusicTrack
+import com.ginny.frontend.emulation.PauseHotkeyPreset
 import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.MusicSelection
 import com.ginny.frontend.ui.components.settings.GinnyDropdown
@@ -47,6 +48,7 @@ fun InterfazOptions(viewModel: SettingsViewModel) {
     val buttonLayout by settings.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
     val swapDisplays by settings.swapDisplays.collectAsState(initial = false)
     val themeMode by settings.themeMode.collectAsState(initial = ThemeMode.MENTA)
+    val emulationHotkey by settings.emulationHotkey.collectAsState(initial = PauseHotkeyPreset.NONE)
     val musicVolume by settings.musicVolume.collectAsState(initial = 0.5f)
     val uiVolume by settings.uiSoundVolume.collectAsState(initial = 0.7f)
     val videoVolume by settings.videoVolume.collectAsState(initial = 0.5f)
@@ -93,6 +95,20 @@ fun InterfazOptions(viewModel: SettingsViewModel) {
                     options = ButtonLayout.entries.map { it.label to it },
                     onSelect = { viewModel.setButtonLayout(it) },
                     width = ControlWidth + 52.dp, // mismo ancho que el desplegable de pista
+                )
+            }
+        }
+
+        SettingsGroup("Emulación integrada") {
+            SettingsRow(
+                title = "Pausar el juego con",
+                subtitle = "El botón Atrás y el botón Mode (si el mando lo tiene) siempre abren el menú. Se aplica al abrir el siguiente juego.",
+            ) {
+                GinnyDropdown(
+                    selected = emulationHotkey,
+                    options = PauseHotkeyPreset.entries.map { it.label to it },
+                    onSelect = { viewModel.setEmulationHotkey(it) },
+                    width = ControlWidth + 52.dp,
                 )
             }
         }

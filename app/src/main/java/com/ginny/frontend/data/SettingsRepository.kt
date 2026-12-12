@@ -15,6 +15,9 @@ import com.ginny.frontend.data.model.SystemCatalog
 import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.data.model.favoriteKey
 import com.ginny.frontend.data.model.ButtonLayout
+import com.ginny.frontend.emulation.GameShader
+import com.ginny.frontend.emulation.PauseHotkeyPreset
+import com.ginny.frontend.emulation.RetroPadMapping
 import com.ginny.frontend.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -40,9 +43,12 @@ class SettingsRepository(private val context: Context) {
         val FAVORITE_GAMES = stringSetPreferencesKey("favorite_games")
         val BUTTON_LAYOUT = stringPreferencesKey("button_layout")
         val SWAP_DISPLAYS = booleanPreferencesKey("swap_displays")
+        val EMULATION_HOTKEY = stringPreferencesKey("emulation_pause_hotkey")
 
         fun emulatorFor(systemId: SystemId) = stringPreferencesKey("emulator_${systemId.name}")
         fun coreFor(systemId: SystemId) = stringPreferencesKey("core_${systemId.name}")
+        fun shaderFor(systemId: SystemId) = stringPreferencesKey("emulation_shader_${systemId.name}")
+        fun retroPadFor(systemId: SystemId) = stringPreferencesKey("emulation_retropad_${systemId.name}")
         fun buttonFor(button: LogicalButton) = intPreferencesKey("button_${button.name}")
         fun packageOverrideFor(systemId: SystemId) = stringPreferencesKey("package_override_${systemId.name}")
         fun romFolderFor(systemId: SystemId) = stringPreferencesKey("rom_folder_${systemId.name}")
@@ -237,4 +243,37 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun currentButtonMapping(): ButtonMapping = buttonMapping.first()
+
+    // --- Emulación integrada (ver docs/plan-emulacion-integrada.md) ---
+
+    /** Combinación que pausa el juego integrado. */
+    val emulationHotkey: Flow<PauseHotkeyPreset> = context.dataStore.data.map { prefs ->
+        prefs[Keys.EMULATION_HOTKEY]?.let { name -> runCatching { PauseHotkeyPreset.valueOf(name) }.getOrNull() }
+            ?: PauseHotkeyPreset.NONE
+    }
+
+    suspend fun setEmulationHotkey(preset: PauseHotkeyPreset) {
+        context.dataStore.edit { it[Keys.EMULATION_HOTKEY] = preset.name }
+    }
+
+    /** Shader elegido para un sistema en el menú de pausa del juego integrado. */
+    fun emulationShaderFor(systemId: SystemId): Flow<GameShader> = context.dataStore.data.map { prefs ->
+        GameShader.byId(prefs[Keys.shaderFor(systemId)])
+    }
+
+    suspend fun setEmulationShaderFor(systemId: SystemId, shader: GameShader) {
+        context.dataStore.edit { it[Keys.shaderFor(systemId)] = shader.id }
+    }
+
+    /** Controles del juego integrado de un sistema (qué tecla física activa cada botón del RetroPad). */
+    fun retroPadMappingFor(systemId: SystemId): Flow<RetroPadMapping> = context.dataStore.data.map { prefs ->
+        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)])
+    }
+
+    suspend fun setRetroPadMappingFor(systemId: SystemId, mapping: RetroPadMapping) {
+        context.dataStore.edit { prefs ->
+            val encoded = mapping.encode()
+            if (encoded.isEmpty()) prefs.remove(Keys.retroPadFor(systemId)) else prefs[Keys.retroPadFor(systemId)] = encoded
+        }
+    }
 }

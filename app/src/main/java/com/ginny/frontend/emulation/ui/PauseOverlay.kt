@@ -42,9 +42,7 @@ import com.ginny.frontend.ui.screens.settings.SettingsModalCornerRadius
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 import com.ginny.frontend.ui.theme.adjust
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Capa de pausa sobre el juego: fundido a negro ([PauseAnimation.PAUSE_DIM_ALPHA]) + el menú con el estilo de Ginny.
@@ -60,19 +58,34 @@ fun PauseOverlay(vm: EmulationViewModel, onHidden: () -> Unit) {
     val menuAlpha = remember { Animatable(0f) }
     val currentOnHidden by rememberUpdatedState(onHidden)
 
+    // Con los shaders el juego tiene que verse (vista previa en vivo): el negro baja mientras esa pantalla está abierta.
+    val dimTarget = if (vm.screen == PauseScreen.Shaders) PauseAnimation.PREVIEW_DIM_ALPHA else PauseAnimation.PAUSE_DIM_ALPHA
+
     LaunchedEffect(vm.shown) {
         if (vm.shown) {
-            coroutineScope {
-                launch { dim.animateTo(PauseAnimation.PAUSE_DIM_ALPHA, tween(PauseAnimation.DIM_IN_MS)) }
-                launch {
-                    delay(PauseAnimation.MENU_IN_DELAY_MS.toLong())
-                    menuAlpha.animateTo(1f, tween(PauseAnimation.MENU_IN_MS))
-                }
-            }
+            delay(PauseAnimation.MENU_IN_DELAY_MS.toLong())
+            menuAlpha.animateTo(1f, tween(PauseAnimation.MENU_IN_MS))
         } else {
             menuAlpha.animateTo(0f, tween(PauseAnimation.MENU_OUT_MS))
             dim.animateTo(0f, tween(PauseAnimation.DIM_OUT_MS))
             currentOnHidden() // también al abrir la app, sin haber pausado: la Activity lo ignora
+        }
+    }
+    LaunchedEffect(vm.shown, dimTarget) {
+        if (vm.shown) {
+            val duration = if (dim.value < 0.01f) PauseAnimation.DIM_IN_MS else PauseAnimation.DIM_CHANGE_MS
+            dim.animateTo(dimTarget, tween(duration))
+        }
+    }
+
+    // Cuenta regresiva de «Presiona el botón para…»: si se acaba, se cancela la asignación.
+    LaunchedEffect(vm.listeningIndex, vm.listeningToken) {
+        if (vm.isListening) {
+            for (seconds in EmulationViewModel.LISTEN_SECONDS downTo 1) {
+                vm.listeningSeconds = seconds
+                delay(1000)
+            }
+            vm.cancelListening()
         }
     }
 
@@ -94,14 +107,20 @@ fun PauseOverlay(vm: EmulationViewModel, onHidden: () -> Unit) {
         }
         if (menuAlpha.value > 0f) {
             Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = menuAlpha.value },
+                // En shaders el menú se hace a un lado para dejar ver el juego.
+                contentAlignment = if (vm.screen == PauseScreen.Shaders) Alignment.CenterStart else Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = menuAlpha.value }
+                    .then(if (vm.screen == PauseScreen.Shaders) Modifier.padding(start = 48.dp) else Modifier),
             ) {
                 when (vm.screen) {
                     PauseScreen.Main -> MainMenu(vm)
                     PauseScreen.Load -> LoadStateModal(vm, saving = false)
                     PauseScreen.SavePick -> LoadStateModal(vm, saving = true)
                     PauseScreen.Exit -> ExitGameModal(vm)
+                    PauseScreen.Shaders -> ShaderPicker(vm)
+                    PauseScreen.Mapping -> ButtonMappingScreen(vm)
                 }
             }
             vm.message?.let { text ->
@@ -137,6 +156,48 @@ internal fun PanelTitle(text: String) {
     )
 }
 
+/** Fila de una lista del menú: resaltada con el acento al 15 %; [trailing] va a la derecha (✓, nombre de la tecla…). */
+@Composable
+internal fun PauseRow(
+    label: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    trailing: String? = null,
+    trailingMuted: Boolean = true,
+    /** La pantalla de una consola portátil mide unos 470 dp de alto: las filas son bajas para que quepan 6 + título. */
+    rowHeight: Dp = 40.dp,
+) {
+    val palette = GinnyThemes.current
+    val accentText = palette.accent.adjust(lightness = 0.45f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(rowHeight)
+            .then(if (highlighted) Modifier.background(palette.accent.copy(alpha = 0.15f), RoundedCornerShape(12.dp)) else Modifier)
+            .pointerInput(onClick) { detectTapGestures { onClick() } }
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = GinnyFont,
+            fontWeight = if (highlighted) FontWeight.ExtraBold else FontWeight.Bold,
+            fontSize = 15.sp,
+            color = if (highlighted) accentText else palette.ink,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                fontFamily = GinnyFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = if (trailingMuted) palette.muted else accentText,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MainMenu(vm: EmulationViewModel) {
     val palette = GinnyThemes.current
@@ -155,27 +216,7 @@ private fun MainMenu(vm: EmulationViewModel) {
         }
         Column {
             EmulationViewModel.MainItems.forEachIndexed { index, label ->
-                val highlighted = index == vm.mainIndex
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .then(
-                            if (highlighted) Modifier.background(palette.accent.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                            else Modifier,
-                        )
-                        .pointerInput(index) { detectTapGestures { vm.tapMain(index) } }
-                        .padding(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = label,
-                        fontFamily = GinnyFont,
-                        fontWeight = if (highlighted) FontWeight.ExtraBold else FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = if (highlighted) palette.accent.adjust(lightness = 0.45f) else palette.ink,
-                    )
-                }
+                PauseRow(label = label, highlighted = index == vm.mainIndex, onClick = { vm.tapMain(index) })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {

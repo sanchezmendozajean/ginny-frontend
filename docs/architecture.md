@@ -188,7 +188,7 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 
 ## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
 
-> Estado: **fase 2** (menú de pausa; solo GBA con mGBA). Las fases siguientes (shaders y botones, resto de cores,
+> Estado: **fase 3** (shaders y definir botones; solo GBA con mGBA). Las fases siguientes (resto de cores,
 > «instalar y jugar») están en el plan; esta sección se amplía al cerrar cada una.
 
 Ginny puede emular por sí misma con cores de libretro incluidos en el APK. Es una opción más por sistema
@@ -225,9 +225,14 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
 
 ### Menú de pausa (fase 2)
 
-- **Hotkey**: Select + Start a la vez (`PauseHotkey`), el botón Mode si el dispositivo lo envía, o el botón Atrás del
-  sistema. La tecla que completa la combinación no se envía al core; la primera sí se envió y se «suelta» al pausar
-  (`releaseInputs`), igual que cualquier otro botón pulsado. Configurable en la fase 3.
+- **Cómo se abre**: con el botón Atrás del sistema o con el botón Mode (si el mando lo envía). **No hay combinación de
+  botones por defecto** (decisión de Pols, 2026-12-12): Select + Start y otras combinaciones solo existen si el usuario
+  las elige en Configuración → Interfaz → Emulación integrada (`PauseHotkeyPreset`, valor `emulationHotkey` en
+  `SettingsRepository`; se aplica al abrir el siguiente juego). Con una combinación elegida, la tecla que la completa no
+  se envía al core; las anteriores sí se enviaron y se «sueltan» al pausar (`releaseInputs`), igual que cualquier otro
+  botón pulsado.
+- **Navegación del menú**: las teclas DPAD y también la cruceta (hat) / stick izquierdo (`navigateMenuWithAxes`): el
+  Activity consume los eventos de movimiento, así que el sistema no los convierte solo en teclas.
 - **Cómo se pausa** (LibretroDroid 0.14.0 no tiene un `pause()` público en `GLRetroView`; su pausa va atada al ciclo de
   vida): `frameSpeed = 0` + `audioEnabled = false`. El hilo GL sigue vivo y en cada frame ejecuta 0 veces
   `retro_run()` y repinta el último frame; por eso `serializeState()` y la captura funcionan durante la pausa. Se
@@ -246,6 +251,21 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   de resolución) y `<slot>.json` (fecha, core y SHA-256 del core). 6 slots + `auto`. «Guardar» usa el primer slot libre;
   si los 6 están ocupados abre «Guardar en…» para elegir cuál reemplazar. Cargar un estado de otro SHA de core pide
   confirmar con una segunda pulsación de A.
+- **Shaders** (`ShaderPicker`, `GameShader`): Ninguno, CRT, LCD, Nítido y los tres suavizados CUT de LibretroDroid
+  (`ShaderConfig`). Vista previa en vivo: al mover el cursor se asigna `GLRetroView.shader` y el negro del menú baja a
+  `PREVIEW_DIM_ALPHA` (0.15) mientras esa pantalla está abierta, con el panel a un lado. A confirma y guarda por sistema
+  (`SettingsRepository.emulationShaderFor`); B restaura el anterior. Se aplica al iniciar el juego
+  (`GLRetroViewData.shader`).
+- **Definir botones** (`ButtonMappingScreen`, `RetroPadMapping`): mapeo de los **controles del juego**, separado de
+  `ButtonMapping` (navegación de Ginny). `RetroPadButton` = botón del RetroPad + su keycode para LibretroDroid + la tecla
+  física por defecto, asignada por **posición** (botón derecho de Android `BUTTON_B` → RetroPad A, etc.).
+  `RetroPadMapping.buttonsFor(sistema)` lista los botones que tiene el mando original. Elegir un botón → «Presiona un
+  botón… 5» (cuenta regresiva); lo siguiente que se pulse se asigna (si ya lo usaba otro botón, intercambian). Las
+  teclas de la hotkey configurada piden confirmar pulsándolas otra vez. Se guarda por sistema en DataStore
+  (`emulation_retropad_<SISTEMA>`, solo lo que difiere del valor por defecto); «Restablecer» lo borra. Atrás del sistema
+  cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
+- **Tamaño**: la pantalla del Odin mide unos 470 dp de alto; por eso las filas del menú son de 40 dp y la lista de
+  «Definir botones» (hasta 14 filas) se desplaza siguiendo el cursor.
 - **Salir**: «¿Guardar el estado antes de salir?» Sí (guarda `auto` y sale), No, Cancelar. La SRAM del juego siempre se
   guarda (en `onPause`). Si la app pasa a segundo plano con el juego en marcha, al volver se muestra el menú.
 - **Mismo proceso**: la Activity corre en el proceso de Ginny; si un core se cae, se cae la app. Mover

@@ -34,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ginny.frontend.GinnyApplication
 import com.ginny.frontend.audio.SoundManager
 import com.ginny.frontend.data.ButtonMapping
+import com.ginny.frontend.data.SettingsRepository
 import com.ginny.frontend.data.LogicalButton
 import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.GameEntry
@@ -46,6 +47,7 @@ import com.ginny.frontend.ui.util.LocalSoundManager
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -55,9 +57,11 @@ import java.security.MessageDigest
  * Pantalla de juego de la emulación integrada: una [GLRetroView] (LibretroDroid) a pantalla completa con el core de
  * libretro que viene en el APK, y encima el menú de pausa de Ginny ([PauseOverlay]).
  *
- * - **Entrada**: con el juego en marcha, el gamepad va al core (mapeo fijo RetroPad; la fase 3 lo hará configurable).
+ * - **Entrada**: con el juego en marcha, el gamepad va al core según el [RetroPadMapping] del sistema (configurable en
+ *   «Definir botones»).
  *   Con el menú abierto no llega nada al core: las teclas navegan la interfaz con el `ButtonMapping` de Ginny.
- * - **Pausa**: Select + Start a la vez (o el botón Mode, o Atrás). Se congela la emulación, se silencia el audio y se
+ * - **Pausa**: el botón Atrás del sistema o el botón Mode (si el dispositivo lo envía); una combinación de botones solo
+ *   si el usuario la elige en Configuración ([PauseHotkeyPreset]). Se congela la emulación, se silencia el audio y se
  *   captura el frame para la miniatura del save state. LibretroDroid 0.14.0 no tiene un «pausar» público: se usa
  *   `frameSpeed = 0` (el hilo de dibujo sigue vivo, no se ejecuta ningún frame del core y se repinta el último), así
  *   serializar estados y capturar siguen funcionando. Ver docs/architecture.md.
@@ -86,7 +90,10 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     @Volatile private var pendingShot: Bitmap? = null
 
     private val handler = Handler(Looper.getMainLooper())
-    private val hotkey = PauseHotkey()
+    private var hotkey = PauseHotkey(emptySet())
+    private var retroMapping = RetroPadMapping.DEFAULT
+    private var systemId: SystemId? = null
+    private lateinit var settings: SettingsRepository
 
     /** Teclas RetroPad que se enviaron al core y siguen pulsadas (para soltarlas al pausar). */
     private val pressedRetroKeys = mutableSetOf<Int>()
@@ -97,6 +104,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         overridePendingTransition(0, 0)
 
         val container = (application as GinnyApplication).container
+        settings = container.settingsRepository
         // Solo efectos de sonido del menú: la música de Ginny no debe sonar durante el juego.
         sound = SoundManager(this, container.settingsRepository, container.musicRepository, lifecycleScope, withMusic = false)
         sound.start()
@@ -140,6 +148,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             return
         }
         coreId = core.id
+        this.systemId = systemId
 
         val gameBase = romFileName.substringBeforeLast('.')
         val saves = File(getExternalFilesDir(null), "saves/${systemId.folderName}").apply { mkdirs() }
@@ -157,6 +166,15 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     rom to sram.takeIf { it.isFile }?.readBytes()
                 }
             }
+            // Preferencias del juego integrado para este sistema: shader, controles y hotkey de pausa.
+            val shader = settings.emulationShaderFor(systemId).first()
+            retroMapping = settings.retroPadMappingFor(systemId).first()
+            val preset = settings.emulationHotkey.first()
+            hotkey = PauseHotkey(preset.keys)
+            vm.activeShader = shader
+            vm.retroMapping = retroMapping
+            vm.mappingButtons = RetroPadMapping.buttonsFor(systemId)
+            vm.hotkeyKeys = preset.keys
             val (rom, sramBytes) = prepared.getOrElse { e ->
                 Log.e(TAG, "No se pudo leer el ROM", e)
                 fail("No se pudo abrir el juego: ${e.message ?: e.javaClass.simpleName}")
@@ -169,6 +187,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                 systemDirectory = system.absolutePath
                 savesDirectory = saves.absolutePath
                 saveRAMState = sramBytes
+                this.shader = shader.config
             }
             val view = GLRetroView(this@EmulationActivity, data)
             lifecycle.addObserver(view)
@@ -269,6 +288,21 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         }
     }
 
+    override fun previewShader(shader: GameShader) {
+        retroView?.shader = shader.config
+    }
+
+    override fun saveShader(shader: GameShader) {
+        val system = systemId ?: return
+        lifecycleScope.launch { settings.setEmulationShaderFor(system, shader) }
+    }
+
+    override fun saveMapping(mapping: RetroPadMapping) {
+        retroMapping = mapping
+        val system = systemId ?: return
+        lifecycleScope.launch { settings.setRetroPadMappingFor(system, mapping) }
+    }
+
     override fun exitGame(saveState: Boolean) {
         val view = retroView
         val repo = saveStates
@@ -292,11 +326,16 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val code = event.keyCode
         val down = event.action == KeyEvent.ACTION_DOWN
 
+        // «Definir botones» esperando una tecla: lo siguiente que se pulse se asigna (Atrás del sistema cancela).
+        if (vm.shown && vm.isListening && code != KeyEvent.KEYCODE_BACK) {
+            if (down && event.repeatCount == 0) vm.onKeyCaptured(code)
+            return true
+        }
         if (code == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (down && !vm.shown) pauseGame()
             return true
         }
-        if (code !in GAMEPAD_KEYS) return super.dispatchKeyEvent(event)
+        if (code !in GAMEPAD_KEYS && retroMapping.buttonForKeyCode(code) == null) return super.dispatchKeyEvent(event)
 
         val hotkeyCompleted = hotkey.onKey(code, down)
 
@@ -317,7 +356,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         }
         val view = retroView ?: return true
         if (event.repeatCount == 0) {
-            val retroKey = toRetroPadKey(code)
+            val retroKey = retroMapping.buttonForKeyCode(code)?.retroKeyCode ?: return true // tecla sin asignar
             val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
             if (down) pressedRetroKeys.add(retroKey) else pressedRetroKeys.remove(retroKey)
             view.sendKeyEvent(event.action, retroKey, port)
@@ -349,6 +388,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     /** Convierte los ejes de cruceta / stick en pulsaciones de cruceta del menú (una por cada cambio de dirección). */
     private fun navigateMenuWithAxes(event: MotionEvent) {
+        if (vm.isListening) return // «Definir botones» espera una tecla: la cruceta no debe mover el cursor
         fun direction(value: Float) = when {
             value > AXIS_THRESHOLD -> 1
             value < -AXIS_THRESHOLD -> -1
@@ -451,19 +491,6 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
             KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR,
         )
-
-        /**
-         * LibretroDroid espera el layout RetroPad, que tiene A/B y X/Y intercambiados respecto a Android (el botón
-         * de la derecha del mando es B en Android y A en RetroPad). Mapeo fijo; la fase 3 lo hace configurable
-         * ([RetroPadMapping] en el plan).
-         */
-        private fun toRetroPadKey(keyCode: Int): Int = when (keyCode) {
-            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
-            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
-            KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
-            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
-            else -> keyCode
-        }
 
         fun intent(context: Context, game: GameEntry, coreId: String): Intent =
             Intent(context, EmulationActivity::class.java).apply {

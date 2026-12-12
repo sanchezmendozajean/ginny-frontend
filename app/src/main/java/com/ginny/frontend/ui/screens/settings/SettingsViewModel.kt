@@ -1,5 +1,6 @@
 package com.ginny.frontend.ui.screens.settings
 
+import com.ginny.frontend.emulation.PauseHotkeyPreset
 import com.ginny.frontend.data.model.ButtonLayout
 import android.content.Context
 import android.content.Intent
@@ -110,6 +111,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setButtonLayout(layout: ButtonLayout) = viewModelScope.launch {
         settings.setButtonLayout(layout)
         container.configRepository.requestSync()
+    }
+
+    fun setEmulationHotkey(preset: PauseHotkeyPreset) = viewModelScope.launch {
+        settings.setEmulationHotkey(preset)
     }
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
