@@ -250,8 +250,8 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `SettingsRepository.internalCoreFor`) y `GameLauncher` lo pasa en `LaunchRequest.internalCoreId`. En Configuración →
   Sistemas, con «Ginny (integrado)» elegido, aparece el selector de core (solo si el sistema tiene más de uno: GB y GBC
   pueden usar Gambatte o mGBA).
-- **`CoreRepository`**: `resolve(core)` devuelve el `.so` importado (`filesDir/cores/<soFileName>`) si existe y, si no, el
-  incluido (`nativeLibraryDir`). `scan(carpeta)` (SAF, sin recursión) acepta archivos cuyo nombre coincide con un
+- **`CoreRepository`**: `resolve(core)` devuelve el `.so` instalado (`filesDir/cores/<soFileName>`); `isInstalled` dice si
+  existe. `scan(carpeta)` (SAF, sin recursión) acepta archivos cuyo nombre coincide con un
   `soFileName` o `<soFileName>.zip` (se descomprime en memoria), valida que sea ELF de 64 bits con `e_machine == 0xB7`
   (AArch64) y deja los válidos en `cacheDir/cores-import/`; lo demás se lista como «ignorado» con el motivo.
   `import(...)` **copia** (a un `.tmp` y renombra) a la carpeta privada: Android no deja `dlopen` desde el
