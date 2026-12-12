@@ -22,7 +22,8 @@ object InternalCores {
         InternalCore("snes9x", "Snes9x", "snes9x_libretro_android.so", setOf(SystemId.SNES)),
         InternalCore("gambatte", "Gambatte", "gambatte_libretro_android.so", setOf(SystemId.GB, SystemId.GBC)),
         InternalCore("mgba", "mGBA", "mgba_libretro_android.so", setOf(SystemId.GBA, SystemId.GB, SystemId.GBC)),
-        InternalCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so", setOf(SystemId.GENESIS)),
+        InternalCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so",
+            setOf(SystemId.GENESIS, SystemId.MASTERSYSTEM, SystemId.GAMEGEAR)),
     )
 
     /** Core por defecto de cada sistema (el que se usa si el usuario no eligió otro). */
@@ -33,6 +34,8 @@ object InternalCores {
         SystemId.GBC to "gambatte",
         SystemId.GBA to "mgba",
         SystemId.GENESIS to "genesis_plus_gx",
+        SystemId.MASTERSYSTEM to "genesis_plus_gx",
+        SystemId.GAMEGEAR to "genesis_plus_gx",
     )
 
     fun byId(id: String): InternalCore? = all.firstOrNull { it.id == id }

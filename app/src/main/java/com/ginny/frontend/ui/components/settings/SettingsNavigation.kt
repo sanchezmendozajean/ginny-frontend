@@ -403,9 +403,15 @@ class SettingsNav(
             val rects = list.map { it.second }
             val box = rects[index]
             val view = viewport.rectInRoot()
+            // Primera / última fila: hasta el borde, pero solo si el control queda a la vista. Puede haber contenido sin foco
+            // encima o debajo (ej. la lista de cores sobre «Descargar cores»): ir hasta el borde lo dejaría fuera de pantalla.
+            val isFirst = FocusSearch.next(rects, index, FocusMove.Up, rowTolerancePx) == null
+            val isLast = FocusSearch.next(rects, index, FocusMove.Down, rowTolerancePx) == null
+            val fitsAtTop = box.bottom + scroll.value <= view.bottom - edgeMarginPx
+            val fitsAtBottom = box.top - (scroll.maxValue - scroll.value) >= view.top + edgeMarginPx
             when {
-                FocusSearch.next(rects, index, FocusMove.Up, rowTolerancePx) == null -> scroll.animateScrollTo(0)
-                FocusSearch.next(rects, index, FocusMove.Down, rowTolerancePx) == null -> scroll.animateScrollTo(scroll.maxValue)
+                isFirst && fitsAtTop -> scroll.animateScrollTo(0)
+                isLast && fitsAtBottom -> scroll.animateScrollTo(scroll.maxValue)
                 box.top < view.top + edgeMarginPx -> scroll.animateScrollBy(box.top - (view.top + edgeMarginPx))
                 box.bottom > view.bottom - edgeMarginPx -> scroll.animateScrollBy(box.bottom - (view.bottom - edgeMarginPx))
             }

@@ -194,6 +194,12 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > `GamesViewModel.switchEmulatorAndLaunch`), que lo guarda para ese sistema y abre el juego. Créditos y `licenses/`
 > cubren LibretroDroid y los 5 cores.
 >
+> **Master System y Game Gear** (2026-12-12): los juega el mismo core Genesis Plus GX; solo se añadieron al catálogo
+> (`GINNY` primero y por defecto) y a `InternalCores`. «Definir botones» muestra 1 y 2 (B y A del RetroPad) y Start.
+>
+> **Scroll en Configuración:** `SettingsNavigation.ensureVisible` ya no salta a los extremos (arriba del todo / abajo
+> del todo) si con eso el control enfocado queda fuera de pantalla (pasaba con «Descargar cores», bajo la lista).
+>
 > **Siguiente cambio decidido (aún no hecho):** sacar los `.so` del APK (~22 MB) e instalarlos después (descarga o
 > importación), porque los cores se actualizan a otro ritmo que la app. `CoreRepository` ya resuelve «importado >
 > incluido»; faltaría quitar `jniLibs`, avisar/ofrecer la descarga al abrir un juego sin su core y un aviso de
@@ -211,7 +217,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
   (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
 - **Cores**: `.so` de arm64-v8a del buildbot de libretro en `app/src/main/jniLibs/arm64-v8a/`: mGBA (GBA, y también
-  GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
+  GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis, Master System y Game Gear). `packaging.jniLibs.useLegacyPackaging = true` hace que Android los extraiga a disco y
   `applicationInfo.nativeLibraryDir` sirva de ruta para `dlopen`. `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
   otras ABI (no instala en emuladores x86 de Android Studio). Catálogo en `emulation/InternalCore.kt`.
 - **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
@@ -237,7 +243,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
 ### Cores: selección, importación y core roto (fase 4)
 
 - **Catálogo** (`emulation/InternalCore.kt`): id, nombre, `soFileName` y sistemas de cada core; `InternalCores.defaultFor`
-  da el de por defecto (NES FCEUmm, SNES Snes9x, GB/GBC Gambatte, GBA mGBA, Genesis Genesis Plus GX).
+  da el de por defecto (NES FCEUmm, SNES Snes9x, GB/GBC Gambatte, GBA mGBA, Genesis, Master System y Game Gear con Genesis Plus GX).
   `EmulatorTarget.GINNY` está en `availableEmulators` de NES, SNES, GB, GBC, GBA y Genesis, **sin ser el predeterminado**
   (eso es la fase 5). El core elegido por sistema se guarda en DataStore (`internal_core_<SISTEMA>`,
   `SettingsRepository.internalCoreFor`) y `GameLauncher` lo pasa en `LaunchRequest.internalCoreId`. En Configuración →

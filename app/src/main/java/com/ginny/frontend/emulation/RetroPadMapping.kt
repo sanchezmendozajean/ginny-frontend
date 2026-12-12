@@ -81,6 +81,8 @@ data class RetroPadMapping(val keyCodes: Map<RetroPadButton, Int>) {
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.R,
                     RetroPadButton.Y, RetroPadButton.X, RetroPadButton.L,
                 ) + common
+                // Master System y Game Gear: botones 1 y 2 (Genesis Plus GX los recibe como B y A) y Start / Pause.
+                SystemId.MASTERSYSTEM, SystemId.GAMEGEAR -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
                 else -> RetroPadButton.entries.toList()
             }
         }

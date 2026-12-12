@@ -136,11 +136,12 @@ object SystemCatalog {
             displayName = "Sega Master System",
             romExtensions = setOf("sms", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
             ),
@@ -382,11 +383,12 @@ object SystemCatalog {
             displayName = "Sega Game Gear",
             romExtensions = setOf("gg", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
             ),
