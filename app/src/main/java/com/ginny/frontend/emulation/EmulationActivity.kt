@@ -46,6 +46,7 @@ import com.ginny.frontend.ui.theme.GinnyTheme
 import com.ginny.frontend.ui.util.LocalSoundManager
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
+import com.swordfish.libretrodroid.Variable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -211,6 +212,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                 systemDirectory = system.absolutePath
                 savesDirectory = saves.absolutePath
                 saveRAMState = sramBytes
+                // mGBA pinta por defecto los marcos de Super Game Boy en los juegos de GB/GBC; aquí se quitan.
+                if (core.id == "mgba") variables = arrayOf(Variable("mgba_sgb_borders", "OFF"))
                 this.shader = shader.config
             }
             val view = GLRetroView(this@EmulationActivity, data)
