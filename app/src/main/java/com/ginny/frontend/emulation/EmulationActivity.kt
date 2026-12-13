@@ -180,6 +180,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                 withContext(Dispatchers.IO) {
                     // Lo más nuevo de la Carpeta de Usuario (p. ej. traído por Syncthing) pasa a la copia local.
                     sync.pull(systemId, gameBase, saves, states)
+                    sync.pushNewer(systemId, gameBase, saves, states)
                     val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
                     vm.currentCoreSha = CoreRepository.sha256(corePath)
                     saveStates?.list()?.let { vm.slots = it }

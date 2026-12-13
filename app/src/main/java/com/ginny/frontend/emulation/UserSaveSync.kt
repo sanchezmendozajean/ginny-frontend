@@ -51,6 +51,31 @@ class UserSaveSync(
         }.onFailure { Log.w(TAG, "No se pudieron traer las partidas de la Carpeta de Usuario", it) }
     }
 
+    /**
+     * Sube a la Carpeta de Usuario lo local que falte allá o sea más nuevo (partidas hechas antes del espejo, o con la
+     * carpeta no disponible en su momento). Se llama justo después de [pull], que ya trajo lo que era más nuevo en la
+     * carpeta, así que los dos sentidos no se pisan. En segundo plano.
+     */
+    fun pushNewer(system: SystemId, gameBase: String, localSaves: File, localStates: File) {
+        enqueue { root ->
+            val saves = listOf(SAVES_DIR, system.folderName)
+            val states = listOf(STATES_DIR, system.folderName, gameBase)
+            val sram = File(localSaves, "$gameBase$SRAM_EXT")
+            if (sram.isFile) pushIfNewer(root, saves, sram)
+            // El .state el último, como al guardar: un slot solo cuenta si están el .state y el .json.
+            localStates.listFiles()
+                ?.filter { it.isFile && !it.name.endsWith(".tmp") }
+                ?.sortedBy { it.name.endsWith(".state") }
+                ?.forEach { pushIfNewer(root, states, it) }
+        }
+    }
+
+    private fun pushIfNewer(root: DocumentFile, sub: List<String>, local: File) {
+        val remote = findDir(root, *sub.toTypedArray())?.let { SafUtils.findChild(it, local.name) }?.takeIf { it.isFile }
+        val needs = remote == null || (remote.lastModified() > 0 && local.lastModified() > remote.lastModified() + TOLERANCE_MS)
+        if (needs) pushFile(root, sub, local)
+    }
+
     /** Copia la SRAM local `<juego>.srm` a `Saves/<sistema>/` de la Carpeta de Usuario. */
     fun pushSram(system: SystemId, file: File) {
         enqueue { root -> pushFile(root, listOf(SAVES_DIR, system.folderName), file) }

@@ -237,7 +237,8 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   duplican en `<Carpeta de Usuario>/Saves/<sistema>/<juego>.srm` y `.../States/<sistema>/<juego>/<slot>.*` (para
   Syncthing y copias). Al abrir un juego, `pull` trae a local lo que en la Carpeta de Usuario sea más nuevo (tolerancia
   2 s) o falte; tras guardar la SRAM o un slot, `push` copia en segundo plano, en orden y a nivel de proceso (sobrevive
-  al cierre de la Activity). Sin Carpeta de Usuario o con error, el juego sigue solo en local.
+  al cierre de la Activity). Tras el `pull`, `pushNewer` sube lo local que falte en la carpeta o sea más nuevo (partidas
+  anteriores al espejo). Sin Carpeta de Usuario o con error, el juego sigue solo en local.
 - **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
   `saveRAMState` al iniciar y se escribe (archivo temporal + renombrado) en `onPause`, **antes** de `super.onPause()`:
   con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda
