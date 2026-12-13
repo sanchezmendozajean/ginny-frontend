@@ -204,6 +204,19 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > memoria, y los CD son varios archivos o cientos de MB; siguen con RetroArch. Pendiente (si hace falta): BIOS
 > `syscard3.pce` y CD.
 >
+> **Proceso separado para el juego** (2026-12-12): `EmulationActivity` corre en `android:process=":emu"`. Si un core
+> nativo se cae, cae ese proceso y Ginny sigue viva (al volver, `MainActivity.onResume` ve la marca del core roto y
+> pregunta «¿Quitarlo?»). Consecuencias de diseño:
+> - **Sin `AppContainer` en `:emu`:** `GinnyApplication` solo lo crea en el proceso principal (arrancaría la sincronización
+>   de `ginny.cfg` con un DataStore desactualizado). El juego usa `EmulationEnv` (ajustes, música, cores, marca de arranque).
+> - **DataStore: un solo proceso escribe.** `:emu` solo lee; el shader y los controles que el juego guarda van por
+>   `EmulationPrefsBridge` (broadcast explícito, no exportado) a `EmulationPrefsReceiver`, que escribe en el proceso principal.
+> - **`CoreLaunchGuard` es un archivo** (`filesDir/core_launch_guard.txt`, con fsync): SharedPreferences no se comparte bien
+>   entre procesos.
+> - **Fin del juego:** `EmulationProcess.retire` espera (hasta 10 s) a que terminen las copias a la Carpeta de Usuario
+>   (`UserSaveSync.flush`) y mata el proceso `:emu`, salvo que ya se haya abierto otro juego en él. Cada partida empieza con
+>   el estado nativo del core limpio.
+>
 > **Scroll en Configuración:** `SettingsNavigation.ensureVisible` ya no salta a los extremos (arriba del todo / abajo
 > del todo) si con eso el control enfocado queda fuera de pantalla (pasaba con «Descargar cores», bajo la lista).
 >

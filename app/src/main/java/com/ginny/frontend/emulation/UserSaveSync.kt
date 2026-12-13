@@ -96,6 +96,13 @@ class UserSaveSync(
         }
     }
 
+    /** Espera a que terminen las copias ya encoladas (el proceso de la emulación se cierra después de esto). */
+    suspend fun flush() {
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        scope.launch { done.complete(Unit) }
+        done.await()
+    }
+
     private fun enqueue(block: (DocumentFile) -> Unit) {
         scope.launch {
             runCatching {

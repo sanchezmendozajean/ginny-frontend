@@ -60,9 +60,14 @@
         <activity
             android:name=".emulation.EmulationActivity"
             android:exported="false"
+            android:process=":emu"
             android:screenOrientation="landscape"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|navigation|uiMode|keyboard|density|layoutDirection|locale"
             android:theme="@style/Theme.GinnyEmulation" />
+        <!-- Recibe en el proceso principal los ajustes que el juego (proceso :emu) quiere guardar. -->
+        <receiver
+            android:name=".emulation.EmulationPrefsReceiver"
+            android:exported="false" />
         <!-- La otra pantalla (doble pantalla): solo dibuja lo que publica la interfaz. La abre MainActivity. -->
         <activity
             android:name=".ui.display.SecondaryDisplayActivity"

@@ -112,17 +112,19 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
 
-        val container = (application as GinnyApplication).container
-        settings = container.settingsRepository
-        coreRepository = container.coreRepository
-        coreGuard = container.coreLaunchGuard
+        // Esta Activity corre en el proceso `:emu`: no hay AppContainer allí, solo EmulationEnv (ver EmulationProcess).
+        val env = (application as GinnyApplication).emulationEnv
+        EmulationProcess.onGameStarted()
+        settings = env.settingsRepository
+        coreRepository = env.coreRepository
+        coreGuard = env.coreLaunchGuard
         // Solo efectos de sonido del menú: la música de Ginny no debe sonar durante el juego.
-        sound = SoundManager(this, container.settingsRepository, container.musicRepository, lifecycleScope, withMusic = false)
+        sound = SoundManager(this, env.settingsRepository, env.musicRepository, lifecycleScope, withMusic = false)
         sound.start()
         vm.sound = sound
         vm.actions = this
         vm.gameTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        lifecycleScope.launch { container.settingsRepository.buttonMapping.collect { buttonMapping = it } }
+        lifecycleScope.launch { env.settingsRepository.buttonMapping.collect { buttonMapping = it } }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -131,8 +133,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         })
 
         setContent {
-            GinnyTheme(settingsRepository = container.settingsRepository) {
-                val layout by container.settingsRepository.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
+            GinnyTheme(settingsRepository = env.settingsRepository) {
+                val layout by env.settingsRepository.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
                 CompositionLocalProvider(LocalButtonLayout provides layout, LocalSoundManager provides sound) {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
                         retroView?.let { view -> AndroidView(factory = { view }, modifier = Modifier.fillMaxSize()) }
@@ -335,13 +337,13 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     override fun saveShader(shader: GameShader) {
         val system = systemId ?: return
-        lifecycleScope.launch { settings.setEmulationShaderFor(system, shader) }
+        EmulationPrefsBridge.sendShader(this, system, shader)
     }
 
     override fun saveMapping(mapping: RetroPadMapping) {
         retroMapping = mapping
         val system = systemId ?: return
-        lifecycleScope.launch { settings.setRetroPadMappingFor(system, mapping) }
+        EmulationPrefsBridge.sendMapping(this, system, mapping)
     }
 
     override fun exitGame(saveState: Boolean) {
@@ -483,8 +485,11 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         if (!coreError) coreGuard.clear()
         vm.actions = null
         sound.release()
-        if (isFinishing) romCacheDir.deleteRecursively()
+        val finishing = isFinishing
+        if (finishing) romCacheDir.deleteRecursively()
         super.onDestroy()
+        // El juego terminó: se cierra el proceso de la emulación (tras las copias pendientes a la Carpeta de Usuario).
+        if (finishing) EmulationProcess.retire(userSync)
     }
 
     override fun finish() {
