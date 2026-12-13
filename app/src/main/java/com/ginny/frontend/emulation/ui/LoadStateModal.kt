@@ -48,7 +48,7 @@ fun LoadStateModal(vm: EmulationViewModel, saving: Boolean) {
     val palette = GinnyThemes.current
     val total = SaveStateRepository.SLOT_COUNT + 1
     PausePanel(width = (CardWidth * EmulationViewModel.SlotColumns) + 8.dp * (EmulationViewModel.SlotColumns - 1) + 48.dp) {
-        PanelTitle(if (saving) "Guardar en…" else "Cargar")
+        PanelTitle(if (saving) "Guardar en..." else "Cargar")
         for (rowStart in 0 until total step EmulationViewModel.SlotColumns) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (index in rowStart until minOf(rowStart + EmulationViewModel.SlotColumns, total)) {

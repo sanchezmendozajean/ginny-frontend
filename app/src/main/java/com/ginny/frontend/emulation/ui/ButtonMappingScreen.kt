@@ -44,7 +44,7 @@ fun ButtonMappingScreen(vm: EmulationViewModel) {
                     onClick = { vm.tapMapping(index) },
                     rowHeight = MappingRowHeight,
                     trailing = if (listening) {
-                        "Presiona un botón… ${vm.listeningSeconds}"
+                        "Presiona un botón... ${vm.listeningSeconds}"
                     } else {
                         RetroPadMapping.keyName(vm.retroMapping.keyCodeFor(button))
                     },

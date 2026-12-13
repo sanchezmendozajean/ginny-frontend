@@ -325,7 +325,7 @@ private fun ScanningStep(entries: List<com.ginny.frontend.ui.screens.settings.Sc
         CircularProgressIndicator(color = palette.accent, strokeWidth = 3.dp, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Text(
-            text = "Escaneando su biblioteca…",
+            text = "Escaneando su biblioteca...",
             fontFamily = GinnyFont,
             fontWeight = FontWeight.Black,
             fontSize = 24.sp,

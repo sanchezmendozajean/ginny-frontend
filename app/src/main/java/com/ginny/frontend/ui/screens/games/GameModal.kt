@@ -587,7 +587,7 @@ private fun GameCard(
                                             GinnyTextField(
                                                 value = it,
                                                 onValueChange = { pkg -> viewModel.setPackageOverride(system.id, pkg) },
-                                                placeholder = "Package…",
+                                                placeholder = "Package...",
                                                 width = controlWidth,
                                             )
                                         }

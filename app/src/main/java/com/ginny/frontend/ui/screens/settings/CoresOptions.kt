@@ -281,7 +281,7 @@ private fun ScanResult(result: CoreScanResult) {
             }
             if (result.ignored.size > MAX_IGNORED_SHOWN) {
                 Text(
-                    text = "… y ${result.ignored.size - MAX_IGNORED_SHOWN} más",
+                    text = "... y ${result.ignored.size - MAX_IGNORED_SHOWN} más",
                     fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = palette.muted,
                 )
             }
