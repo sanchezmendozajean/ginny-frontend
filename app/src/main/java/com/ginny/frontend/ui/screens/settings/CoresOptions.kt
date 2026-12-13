@@ -68,6 +68,8 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importNotice by remember { mutableStateOf<String?>(null) }
     var busyCore by remember { mutableStateOf<String?>(null) }
+    // Un fallo (p. ej. sin internet) sale en un diálogo: un texto suelto en la lista pasaría desapercibido.
+    var failure by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val nav = LocalSettingsNav.current
 
@@ -75,8 +77,13 @@ fun CoresOptions(viewModel: SettingsViewModel) {
     // pasaría desapercibido).
     val overlayHost = LocalSettingsOverlay.current
     val shownScan = scan
-    DisposableEffect(shownScan, overlayHost) {
-        if (shownScan != null && overlayHost != null) {
+    val shownFailure = failure
+    DisposableEffect(shownScan, shownFailure, overlayHost) {
+        if (shownFailure != null && overlayHost != null) {
+            overlayHost.show {
+                CoreMessageDialog(title = shownFailure.first, message = shownFailure.second, onClose = { failure = null })
+            }
+        } else if (shownScan != null && overlayHost != null) {
             overlayHost.show {
                 CoreScanDialog(
                     result = shownScan,
@@ -157,7 +164,8 @@ fun CoresOptions(viewModel: SettingsViewModel) {
                                     val error = withContext(Dispatchers.IO) { repo.installFromBuildbot(core) }
                                     busyCore = null
                                     refresh++
-                                    importNotice = error ?: "${core.displayName} instalado."
+                                    if (error != null) failure = "Descarga fallida" to "${core.displayName}: $error"
+                                    else importNotice = "${core.displayName} instalado."
                                 }
                             },
                         )
@@ -245,6 +253,22 @@ private fun CoreScanDialog(result: CoreScanResult, onCancel: () -> Unit, onImpor
                 enabled = result.found.isNotEmpty(),
                 onClick = onImport,
             )
+        }
+    }
+}
+
+/** Aviso con un solo botón, para fallos de descarga. B también lo cierra. */
+@Composable
+private fun CoreMessageDialog(title: String, message: String, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    DialogCard(onDismiss = onClose, contentWidth = 480.dp, focusLast = true) {
+        DialogTitle(title)
+        Text(
+            text = message,
+            fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = GinnyThemes.current.ink,
+        )
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Aceptar", primary = true, onClick = onClose)
         }
     }
 }
