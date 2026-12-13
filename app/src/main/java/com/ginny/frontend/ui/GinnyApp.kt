@@ -330,9 +330,9 @@ fun GinnyApp(
             viewModel(key = s.toString(), factory = viewModelFactory { initializer { GamesViewModel(container, s) } })
         }
         val buttonMapping by (gamesViewModel?.buttonMapping ?: remember { MutableStateFlow(ButtonMapping.DEFAULT) }).collectAsState()
-        // Si el modal de avance del scrapeo está encima, el del juego se desenfoca.
+        // Si el modal de avance del scrapeo o Configuración (abierta desde su menú «Más») está encima, el del juego se desenfoca.
         val gameModalBlur by animateDpAsState(
-            targetValue = if (scrapProgressOpen) SettingsBackdropBlur else 0.dp,
+            targetValue = if (scrapProgressOpen || settingsOpen) SettingsBackdropBlur else 0.dp,
             label = "gameModalUnderScrapBlur",
         )
         Box(modifier = Modifier.fillMaxSize().blur(gameModalBlur)) {
