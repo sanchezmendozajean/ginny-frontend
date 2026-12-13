@@ -47,6 +47,8 @@ private val Emulation = listOf(
     Credit("Gambatte (core de libretro)", "GNU GPL-2.0", "Sinamas y colaboradores"),
     Credit("Snes9x (core de libretro)", "Licencia de Snes9x · solo uso no comercial", "Equipo de Snes9x"),
     Credit("Genesis Plus GX (core de libretro)", "Licencia propia · solo uso no comercial", "Eke-Eke y Charles MacDonald"),
+    Credit("Beetle PCE Fast (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
+    Credit("Beetle NeoPop (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
 )
 
 /**

@@ -197,6 +197,13 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > **Master System y Game Gear** (2026-12-12): los juega el mismo core Genesis Plus GX; solo se añadieron al catálogo
 > (`GINNY` primero y por defecto) y a `InternalCores`. «Definir botones» muestra 1 y 2 (B y A del RetroPad) y Start.
 >
+> **PC Engine y Neo Geo Pocket / Color** (2026-12-12): cores Beetle PCE Fast y Beetle NeoPop (descargables, ~0,4 y ~0,2 MB;
+> sus `.so` existen en el buildbot arm64). `GINNY` primero y por defecto; «Definir botones»: PC Engine I y II (B y A del
+> RetroPad) + Select y Run; Neo Geo Pocket A, B y Option. **Los juegos de CD** (`.cue`, `.ccd`, `.chd`, `.m3u`) se
+> rechazan con un mensaje (`InternalCores.unsupportedRomExtensions`): `EmulationActivity` carga un solo archivo en
+> memoria, y los CD son varios archivos o cientos de MB; siguen con RetroArch. Pendiente (si hace falta): BIOS
+> `syscard3.pce` y CD.
+>
 > **Scroll en Configuración:** `SettingsNavigation.ensureVisible` ya no salta a los extremos (arriba del todo / abajo
 > del todo) si con eso el control enfocado queda fuera de pantalla (pasaba con «Descargar cores», bajo la lista).
 >

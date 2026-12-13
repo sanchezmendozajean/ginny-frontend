@@ -71,7 +71,10 @@ data class RetroPadMapping(val keyCodes: Map<RetroPadButton, Int>) {
             val dpad = listOf(RetroPadButton.UP, RetroPadButton.DOWN, RetroPadButton.LEFT, RetroPadButton.RIGHT)
             val common = listOf(RetroPadButton.SELECT, RetroPadButton.START) + dpad
             return when (systemId) {
-                SystemId.GB, SystemId.GBC, SystemId.NES -> listOf(RetroPadButton.B, RetroPadButton.A) + common
+                // PC Engine: I y II (RetroPad B y A) más Select y Run (Start).
+                SystemId.GB, SystemId.GBC, SystemId.NES, SystemId.PCENGINE -> listOf(RetroPadButton.B, RetroPadButton.A) + common
+                // Neo Geo Pocket: A, B y Option (Start); no tiene Select.
+                SystemId.NGP, SystemId.NGPC -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
                 SystemId.GBA -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.L, RetroPadButton.R) + common
                 SystemId.SNES -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,

@@ -153,6 +153,10 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             fail("Faltan datos para iniciar el juego")
             return
         }
+        if (romFileName.substringAfterLast('.', "").lowercase() in InternalCores.unsupportedRomExtensions) {
+            fail("Los juegos de CD (.cue, .ccd, .chd) aún no se pueden abrir con Ginny. Elige RetroArch para este sistema")
+            return
+        }
         val corePath = coreRepository.resolve(core)
         if (!corePath.isFile) {
             fail("El core ${core.displayName} no está instalado. Descárgalo en Configuración > Cores")

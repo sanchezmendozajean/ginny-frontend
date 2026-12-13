@@ -14,7 +14,9 @@ El nombre del archivo debe ser tal cual el `soFileName` de `emulation/InternalCo
 | FCEUmm | `fceumm_libretro_android.so.zip` | NES | 4 |
 | Snes9x | `snes9x_libretro_android.so.zip` | SNES | 4 |
 | Gambatte | `gambatte_libretro_android.so.zip` | GB, GBC | 4 |
-| Genesis Plus GX | `genesis_plus_gx_libretro_android.so.zip` | Mega Drive / Genesis | 4 |
+| Genesis Plus GX | `genesis_plus_gx_libretro_android.so.zip` | Mega Drive / Genesis, Master System, Game Gear | 4 |
+| Beetle PCE Fast | `mednafen_pce_fast_libretro_android.so.zip` | PC Engine / TurboGrafx-16 | 6 |
+| Beetle NeoPop | `mednafen_ngp_libretro_android.so.zip` | Neo Geo Pocket, Neo Geo Pocket Color | 6 |
 
 Al agregar un core, agrega también su texto de licencia en `licenses/` y su fila en Configuración → Créditos
 (Snes9x y Genesis Plus GX son de uso no comercial: dilo en la fila).

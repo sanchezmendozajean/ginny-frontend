@@ -24,6 +24,8 @@ object InternalCores {
         InternalCore("mgba", "mGBA", "mgba_libretro_android.so", setOf(SystemId.GBA, SystemId.GB, SystemId.GBC), 3),
         InternalCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so",
             setOf(SystemId.GENESIS, SystemId.MASTERSYSTEM, SystemId.GAMEGEAR), 11),
+        InternalCore("mednafen_pce_fast", "Beetle PCE Fast", "mednafen_pce_fast_libretro_android.so", setOf(SystemId.PCENGINE), 1),
+        InternalCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so", setOf(SystemId.NGP, SystemId.NGPC), 1),
     )
 
     /** Core por defecto de cada sistema (el que se usa si el usuario no eligió otro). */
@@ -36,7 +38,16 @@ object InternalCores {
         SystemId.GENESIS to "genesis_plus_gx",
         SystemId.MASTERSYSTEM to "genesis_plus_gx",
         SystemId.GAMEGEAR to "genesis_plus_gx",
+        SystemId.PCENGINE to "mednafen_pce_fast",
+        SystemId.NGP to "mednafen_ngp",
+        SystemId.NGPC to "mednafen_ngp",
     )
+
+    /**
+     * Formatos que el emulador integrado aún no abre: juegos de CD que van en varios archivos (`.cue` + `.bin`) o pesan
+     * cientos de MB (`.chd`). `EmulationActivity` carga un solo archivo en memoria. Siguen jugándose con RetroArch.
+     */
+    val unsupportedRomExtensions: Set<String> = setOf("cue", "ccd", "chd", "m3u")
 
     fun byId(id: String): InternalCore? = all.firstOrNull { it.id == id }
 

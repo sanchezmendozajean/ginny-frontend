@@ -297,11 +297,12 @@ object SystemCatalog {
             displayName = "Neo Geo Pocket",
             romExtensions = setOf("ngp", "npc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 // Beetle NeoPop: mismo core soporta NGP y NGPC (ver SystemId.NGPC más abajo).
                 RetroArchCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so"),
@@ -313,11 +314,12 @@ object SystemCatalog {
             displayName = "Neo Geo Pocket Color",
             romExtensions = setOf("ngc", "npc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so"),
             ),
@@ -345,11 +347,12 @@ object SystemCatalog {
             displayName = "PC Engine / TurboGrafx-16",
             romExtensions = setOf("pce", "cue", "ccd", "chd", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mednafen_pce_fast", "Beetle PCE Fast", "mednafen_pce_fast_libretro_android.so"),
                 RetroArchCore("mednafen_pce", "Beetle PCE", "mednafen_pce_libretro_android.so"),
