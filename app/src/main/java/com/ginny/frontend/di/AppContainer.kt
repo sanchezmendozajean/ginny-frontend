@@ -69,6 +69,8 @@ class AppContainer(context: Context) {
         applicationScope.launch {
             settingsRepository.userFolderUri.first()?.let { uri ->
                 configRepository.ensureConfigFile(Uri.parse(uri))
+                // Las Carpetas de Usuario anteriores a los juegos de CD reciben aquí su carpeta BIOS con el instructivo.
+                storageBootstrapper.ensureBiosFolder(Uri.parse(uri))
             }
         }
         // Flush ginny.cfg immediately whenever the app leaves the foreground, instead of relying

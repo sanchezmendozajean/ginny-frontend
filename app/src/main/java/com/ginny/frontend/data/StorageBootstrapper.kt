@@ -21,6 +21,38 @@ private const val SYSTEM_LOGO_FILE_NAME = "system.png"
 private const val PROJECT_LOGOS_ASSET_DIR = "system-logos"
 private const val INTERFACE_DIR_NAME = "Interface"
 private const val BACKGROUND_MUSIC_DIR_NAME = "Background Music"
+private const val BIOS_DIR_NAME = "BIOS"
+private const val BIOS_README_NAME = "LEEME.txt"
+
+/** Instructivo que se deja en `BIOS/`. Al sumar un sistema con BIOS (ver `InternalCores.cdBios`), agrégalo aquí. */
+private val BIOS_README = """
+CARPETA BIOS
+============
+
+Aquí van los archivos de BIOS que necesitan algunos sistemas del emulador integrado de Ginny.
+Ginny no los incluye ni los descarga: usa los de tu propia consola.
+
+Los nombres deben coincidir exactamente (en minúsculas), tal como aparecen abajo.
+Al abrir un juego, Ginny copia lo que haya en esta carpeta a la carpeta de sistema del emulador.
+
+
+PC ENGINE CD / TURBOGRAFX-CD   (core Beetle PCE Fast)
+------------------------------------------------------
+  syscard3.pce     Super System Card 3.0 (la más común; sirve para casi todos los juegos de CD)
+  syscard3u.pce    Super System Card 3.0 (versión de EE. UU.)
+  syscard2.pce     System Card 2.0
+  syscard2u.pce    System Card 2.0 (versión de EE. UU.)
+  syscard1.pce     System Card 1.0
+
+Con una sola basta, normalmente syscard3.pce.
+Sin ella, los juegos de CD (.cue, .chd) no abren. Los cartuchos (.pce) no necesitan BIOS.
+
+Los juegos de CD, además, piden dar a Ginny el permiso «Acceso a todos los archivos»
+(Ginny te lleva a los ajustes de Android la primera vez que abres uno).
+
+
+Esta carpeta y este archivo los crea Ginny. Puedes editarlo: no se vuelve a sobrescribir.
+""".trimIndent()
 
 /**
  * Creates the `Assets/<system>/{icons/, system.png}` and `Interface/Background Music/` structure
@@ -52,8 +84,27 @@ class StorageBootstrapper(private val context: Context) {
             val interfaceDir = SafUtils.getOrCreateDirectory(root, INTERFACE_DIR_NAME)
                 ?: throw IOException("No se pudo crear la carpeta Interface")
             SafUtils.getOrCreateDirectory(interfaceDir, BACKGROUND_MUSIC_DIR_NAME)
+            ensureBiosFolder(root)
             Unit
         }
+    }
+
+    /**
+     * Crea `BIOS/` con su `LEEME.txt` si faltan, sin tocar nada de lo que el usuario ya haya puesto o editado. También se
+     * llama al abrir la app, para que las Carpetas de Usuario que ya existían reciban la carpeta.
+     */
+    suspend fun ensureBiosFolder(userTreeUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = SafUtils.treeDocument(context, userTreeUri) ?: throw IOException("No se pudo abrir la carpeta de Usuario")
+            ensureBiosFolder(root)
+        }
+    }
+
+    private fun ensureBiosFolder(root: DocumentFile) {
+        val biosDir = SafUtils.getOrCreateDirectory(root, BIOS_DIR_NAME) ?: return
+        if (SafUtils.findChildFileIgnoreCase(biosDir, BIOS_README_NAME) != null) return
+        val file = biosDir.createFile("text/plain", BIOS_README_NAME) ?: return
+        context.contentResolver.openOutputStream(file.uri)?.use { it.write(BIOS_README.toByteArray(Charsets.UTF_8)) }
     }
 
     private fun writeDefaultLogo(systemDir: DocumentFile, systemId: SystemId) {
