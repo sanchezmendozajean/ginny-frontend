@@ -204,16 +204,16 @@ fun SwitchToIntegratedDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     }
 }
 
-/** Los juegos de CD se leen por su ruta real: hace falta el permiso «Acceso a todos los archivos». */
+/** Los juegos de CD y arcade se leen por su ruta real: hace falta el permiso «Acceso a todos los archivos». */
 @Composable
 fun AllFilesAccessDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     val palette = GinnyThemes.current
     DialogCard(onDismiss = onCancel, contentWidth = 420.dp, focusLast = true) {
-        DialogTitle("Permiso para juegos de CD")
+        DialogTitle("Permiso para leer tus juegos")
         Text(
-            text = "Los juegos de CD tienen varios archivos grandes (.cue y .bin, o .chd). Para leerlos sin copiarlos, Ginny " +
-                "necesita el permiso «Acceso a todos los archivos». Se concede una vez en los ajustes de Android; vuelve " +
-                "aquí y pulsa Jugar.",
+            text = "Este juego (de CD o arcade) usa varios archivos grandes o necesita los archivos de su carpeta, como la " +
+                "BIOS. Para leerlos sin copiarlos, Ginny necesita el permiso «Acceso a todos los archivos». Se concede una " +
+                "vez en los ajustes de Android; vuelve aquí y pulsa Jugar.",
             fontFamily = GinnyFont,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,

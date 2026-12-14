@@ -29,9 +29,9 @@ class GameLauncher(
                 ?: return LaunchResult.Failed("No hay un core integrado para ${game.systemId}")
             // Los cores no vienen en el APK: si falta, la interfaz ofrece descargarlo antes de abrir el juego.
             if (!coreRepository.isInstalled(core)) return LaunchResult.CoreMissing(core)
-            // Los juegos de CD se leen por su ruta real, y para eso Android exige «Acceso a todos los archivos».
-            val isCd = game.romFileName.substringAfterLast('.', "").lowercase() in com.ginny.frontend.emulation.InternalCores.cdRomExtensions
-            if (isCd && !com.ginny.frontend.util.AllFilesAccess.granted()) return LaunchResult.NeedsAllFilesAccess
+            // Los juegos de CD y los arcade se leen por su ruta real, y para eso Android exige «Acceso a todos los archivos».
+            val needsRealPath = com.ginny.frontend.emulation.InternalCores.needsRealPath(game.systemId, game.romFileName)
+            if (needsRealPath && !com.ginny.frontend.util.AllFilesAccess.granted()) return LaunchResult.NeedsAllFilesAccess
             core.id
         } else null
 

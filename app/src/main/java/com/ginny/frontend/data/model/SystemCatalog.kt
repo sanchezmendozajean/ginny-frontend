@@ -153,11 +153,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so"),
             ),
@@ -169,11 +170,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so"),
             ),
@@ -185,11 +187,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mame2010", "MAME 2010 (romset ~0.139)", "mame2010_libretro_android.so"),
             ),

@@ -209,6 +209,13 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > archivos virtual de LibretroDroid (`gameVirtualFiles`): su VFS es v2 y no ofrece `stat`, que muchos cores usan para
 > comprobar que existe cada pista. Solo PC Engine CD por ahora; PS1 y otros usarán el mismo camino.
 >
+>
+> **Arcade: Neo Geo, FinalBurn Neo y MAME** (2026-12-13): cores `fbneo` (Neo Geo y FBNeo, ~18 MB) y `mame2010` (MAME, ~17 MB),
+> con `GINNY` primero y por defecto. Usan el mismo camino que los CD (`InternalCores.needsRealPath`): el ROM es un `.zip`
+> que depende del romset padre y de la BIOS (`neogeo.zip`) en **su misma carpeta**, así que el core recibe la ruta real
+> en vez de una copia en caché, y hace falta «Acceso a todos los archivos». «Definir botones»: B, A, Y, X, L, R, Select
+> (monedas) y Start. El romset debe coincidir con la versión del core (FBNeo nightly; MAME 2010 ≈ 0.139).
+
 > **Proceso separado para el juego** (2026-12-12): `EmulationActivity` corre en `android:process=":emu"`. Si un core
 > nativo se cae, cae ese proceso y Ginny sigue viva (al volver, `MainActivity.onResume` ve la marca del core roto y
 > pregunta «¿Quitarlo?»). Consecuencias de diseño:

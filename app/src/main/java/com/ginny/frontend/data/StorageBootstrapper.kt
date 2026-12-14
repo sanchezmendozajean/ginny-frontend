@@ -51,6 +51,14 @@ Los juegos de CD, además, piden dar a Ginny el permiso «Acceso a todos los arc
 (Ginny te lleva a los ajustes de Android la primera vez que abres uno).
 
 
+NEO GEO, FINALBURN NEO Y MAME (arcade)
+--------------------------------------
+Aquí NO va nada: la BIOS (neogeo.zip) y los romsets padre se dejan en la misma carpeta de ROMs que los juegos.
+Ginny lee los juegos directamente de su carpeta, así que los encuentra ahí. Los juegos de cada sistema deben
+corresponder a la versión del romset del core (FinalBurn Neo actual; MAME 2010, romset ~0.139).
+También piden el permiso «Acceso a todos los archivos».
+
+
 Esta carpeta y este archivo los crea Ginny. Puedes editarlo: no se vuelve a sobrescribir.
 """.trimIndent()
 

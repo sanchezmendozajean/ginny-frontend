@@ -17,9 +17,11 @@ El nombre del archivo debe ser tal cual el `soFileName` de `emulation/InternalCo
 | Genesis Plus GX | `genesis_plus_gx_libretro_android.so.zip` | Mega Drive / Genesis, Master System, Game Gear | 4 |
 | Beetle PCE Fast | `mednafen_pce_fast_libretro_android.so.zip` | PC Engine / TurboGrafx-16 | 6 |
 | Beetle NeoPop | `mednafen_ngp_libretro_android.so.zip` | Neo Geo Pocket, Neo Geo Pocket Color | 6 |
+| FinalBurn Neo | `fbneo_libretro_android.so.zip` | Neo Geo, FinalBurn Neo (arcade) | 7 |
+| MAME 2010 | `mame2010_libretro_android.so.zip` | MAME (arcade) | 7 |
 
 Al agregar un core, agrega también su texto de licencia en `licenses/` y su fila en Configuración → Créditos
-(Snes9x y Genesis Plus GX son de uso no comercial: dilo en la fila).
+(Snes9x, Genesis Plus GX, FinalBurn Neo y MAME 2010 son de uso no comercial: dilo en la fila).
 
 Juegos de CD (PC Engine CD): la BIOS `syscard3.pce` va en la carpeta `BIOS/` de la Carpeta de Usuario, y Ginny pide el
 permiso «Acceso a todos los archivos» la primera vez que se abre un juego de CD.

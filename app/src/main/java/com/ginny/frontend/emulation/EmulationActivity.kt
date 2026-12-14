@@ -158,15 +158,16 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             fail("Faltan datos para iniciar el juego")
             return
         }
-        // Juegos de CD: varios archivos grandes. No se cargan en memoria ni se copian: el core los lee por su ruta real.
-        val cdPath: File? = if (romFileName.substringAfterLast('.', "").lowercase() in InternalCores.cdRomExtensions) {
+        // Juegos de CD y arcade: no se cargan en memoria ni se copian; el core los lee por su ruta real (así encuentra el
+        // romset padre y la BIOS junto al juego, y no se duplican archivos de cientos de MB).
+        val cdPath: File? = if (InternalCores.needsRealPath(systemId, romFileName)) {
             if (!AllFilesAccess.granted()) {
-                fail("Los juegos de CD necesitan el permiso «Acceso a todos los archivos» (ajustes de Android > Apps > Ginny)")
+                fail("Este juego necesita el permiso «Acceso a todos los archivos» (ajustes de Android > Apps > Ginny)")
                 return
             }
             val real = SafUtils.realPathOrNull(romUri)?.let(::File)
             if (real == null || !real.canRead()) {
-                fail("No se pudo leer el juego de CD por su ruta. Debe estar en el almacenamiento interno o en una tarjeta SD")
+                fail("No se pudo leer el juego por su ruta. Debe estar en el almacenamiento interno o en una tarjeta SD")
                 return
             }
             real
@@ -205,7 +206,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     // (libretro: need_fullpath), y los que aceptan bytes también leen bien de un archivo. Se conserva el
                     // nombre y la extensión originales, que algunos cores usan para reconocer el formato.
                     val gameFile = if (cdPath != null) {
-                        // La BIOS del CD (p. ej. syscard3.pce) viene de la carpeta BIOS de la Carpeta de Usuario.
+                        // La BIOS de un CD (p. ej. syscard3.pce) viene de la carpeta BIOS de la Carpeta de Usuario; en los
+                        // arcade la BIOS (neogeo.zip) va junto a los juegos y no se comprueba aquí.
                         sync.pullBios(system)
                         InternalCores.missingCdBios(systemId, system)?.let { throw IOException(it) }
                         cdPath

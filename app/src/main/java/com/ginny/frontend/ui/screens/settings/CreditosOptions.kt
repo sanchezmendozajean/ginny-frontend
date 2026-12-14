@@ -49,6 +49,8 @@ private val Emulation = listOf(
     Credit("Genesis Plus GX (core de libretro)", "Licencia propia · solo uso no comercial", "Eke-Eke y Charles MacDonald"),
     Credit("Beetle PCE Fast (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
     Credit("Beetle NeoPop (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
+    Credit("FinalBurn Neo (core de libretro)", "Licencia propia · solo uso no comercial", "Equipo de FinalBurn Neo"),
+    Credit("MAME 2010 (core de libretro)", "Licencia de MAME · solo uso no comercial", "Nicola Salmoria y el equipo de MAME"),
 )
 
 /**
