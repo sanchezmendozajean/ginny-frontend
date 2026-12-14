@@ -44,10 +44,22 @@ object InternalCores {
     )
 
     /**
-     * Formatos que el emulador integrado aún no abre: juegos de CD que van en varios archivos (`.cue` + `.bin`) o pesan
-     * cientos de MB (`.chd`). `EmulationActivity` carga un solo archivo en memoria. Siguen jugándose con RetroArch.
+     * Formatos de juegos de CD: varios archivos (`.cue` + `.bin`) o cientos de MB (`.chd`). No se cargan en memoria ni se
+     * copian: el core los lee por su ruta real, lo que exige el permiso «Acceso a todos los archivos».
      */
-    val unsupportedRomExtensions: Set<String> = setOf("cue", "ccd", "chd", "m3u")
+    val cdRomExtensions: Set<String> = setOf("cue", "ccd", "chd", "m3u")
+
+    /** Archivos de BIOS que un sistema de CD necesita en el directorio de sistema del core (nombre → patrón). */
+    private val cdBios: Map<SystemId, Pair<String, Regex>> = mapOf(
+        SystemId.PCENGINE to ("syscard3.pce" to Regex("(?i)syscard.*\\.pce")),
+    )
+
+    /** Mensaje si falta la BIOS de CD de [systemId] en [biosDir]; null si está o el sistema no la necesita. */
+    fun missingCdBios(systemId: SystemId, biosDir: java.io.File): String? {
+        val (name, pattern) = cdBios[systemId] ?: return null
+        val present = biosDir.listFiles()?.any { it.isFile && pattern.matches(it.name) } == true
+        return if (present) null else "Falta la BIOS $name. Ponla en la carpeta BIOS de tu Carpeta de Usuario"
+    }
 
     fun byId(id: String): InternalCore? = all.firstOrNull { it.id == id }
 

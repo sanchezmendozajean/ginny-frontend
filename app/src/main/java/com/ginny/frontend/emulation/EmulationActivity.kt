@@ -51,7 +51,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ginny.frontend.util.AllFilesAccess
+import com.ginny.frontend.util.SafUtils
 import java.io.File
+import java.io.IOException
 
 /**
  * Pantalla de juego de la emulación integrada: una [GLRetroView] (LibretroDroid) a pantalla completa con el core de
@@ -155,10 +158,19 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             fail("Faltan datos para iniciar el juego")
             return
         }
-        if (romFileName.substringAfterLast('.', "").lowercase() in InternalCores.unsupportedRomExtensions) {
-            fail("Los juegos de CD (.cue, .ccd, .chd) aún no se pueden abrir con Ginny. Elige RetroArch para este sistema")
-            return
-        }
+        // Juegos de CD: varios archivos grandes. No se cargan en memoria ni se copian: el core los lee por su ruta real.
+        val cdPath: File? = if (romFileName.substringAfterLast('.', "").lowercase() in InternalCores.cdRomExtensions) {
+            if (!AllFilesAccess.granted()) {
+                fail("Los juegos de CD necesitan el permiso «Acceso a todos los archivos» (ajustes de Android > Apps > Ginny)")
+                return
+            }
+            val real = SafUtils.realPathOrNull(romUri)?.let(::File)
+            if (real == null || !real.canRead()) {
+                fail("No se pudo leer el juego de CD por su ruta. Debe estar en el almacenamiento interno o en una tarjeta SD")
+                return
+            }
+            real
+        } else null
         val corePath = coreRepository.resolve(core)
         if (!corePath.isFile) {
             fail("El core ${core.displayName} no está instalado. Descárgalo en Configuración > Cores")
@@ -187,15 +199,21 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     // Lo más nuevo de la Carpeta de Usuario (p. ej. traído por Syncthing) pasa a la copia local.
                     sync.pull(systemId, gameBase, saves, states)
                     sync.pushNewer(systemId, gameBase, saves, states)
-                    val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
                     vm.currentCoreSha = CoreRepository.sha256(corePath)
                     saveStates?.list()?.let { vm.slots = it }
                     // Se deja en cacheDir y se carga por ruta: hay cores (FCEUmm) que exigen una ruta real y rechazan los bytes
                     // (libretro: need_fullpath), y los que aceptan bytes también leen bien de un archivo. Se conserva el
                     // nombre y la extensión originales, que algunos cores usan para reconocer el formato.
-                    val staged = File(romCacheDir.apply { deleteRecursively(); mkdirs() }, rom.fileName)
-                    staged.writeBytes(rom.bytes)
-                    staged to sram.takeIf { it.isFile }?.readBytes()
+                    val gameFile = if (cdPath != null) {
+                        // La BIOS del CD (p. ej. syscard3.pce) viene de la carpeta BIOS de la Carpeta de Usuario.
+                        sync.pullBios(system)
+                        InternalCores.missingCdBios(systemId, system)?.let { throw IOException(it) }
+                        cdPath
+                    } else {
+                        val rom = RomLoader.load(this@EmulationActivity, romUri, romFileName, SystemCatalog.byId.getValue(systemId).romExtensions)
+                        File(romCacheDir.apply { deleteRecursively(); mkdirs() }, rom.fileName).also { it.writeBytes(rom.bytes) }
+                    }
+                    gameFile to sram.takeIf { it.isFile }?.readBytes()
                 }
             }
             // Preferencias del juego integrado para este sistema: shader, controles y hotkey de pausa.

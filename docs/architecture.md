@@ -199,10 +199,15 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 >
 > **PC Engine y Neo Geo Pocket / Color** (2026-12-12): cores Beetle PCE Fast y Beetle NeoPop (descargables, ~0,4 y ~0,2 MB;
 > sus `.so` existen en el buildbot arm64). `GINNY` primero y por defecto; «Definir botones»: PC Engine I y II (B y A del
-> RetroPad) + Select y Run; Neo Geo Pocket A, B y Option. **Los juegos de CD** (`.cue`, `.ccd`, `.chd`, `.m3u`) se
-> rechazan con un mensaje (`InternalCores.unsupportedRomExtensions`): `EmulationActivity` carga un solo archivo en
-> memoria, y los CD son varios archivos o cientos de MB; siguen con RetroArch. Pendiente (si hace falta): BIOS
-> `syscard3.pce` y CD.
+> RetroPad) + Select y Run; Neo Geo Pocket A, B y Option. **Juegos de CD** (`.cue`, `.ccd`, `.chd`, `.m3u`;
+> `InternalCores.cdRomExtensions`): no se cargan en memoria ni se copian a caché. El core los lee por su **ruta real**
+> (`SafUtils.realPathOrNull(romUri)` → `gameFilePath`), lo que exige el permiso `MANAGE_EXTERNAL_STORAGE` («Acceso a todos
+> los archivos»). `GameLauncher` devuelve `LaunchResult.NeedsAllFilesAccess` si falta y `GameModal` muestra
+> `AllFilesAccessDialog` («Abrir ajustes»); `EmulationActivity` lo revalida y falla con mensaje si la ruta no se puede
+> leer. La **BIOS** (PC Engine CD: `syscard3.pce`) se toma de `BIOS/` en la Carpeta de Usuario (`UserSaveSync.pullBios`)
+> hacia el directorio de sistema del core, y `InternalCores.missingCdBios` avisa si falta. Se descartó el sistema de
+> archivos virtual de LibretroDroid (`gameVirtualFiles`): su VFS es v2 y no ofrece `stat`, que muchos cores usan para
+> comprobar que existe cada pista. Solo PC Engine CD por ahora; PS1 y otros usarán el mismo camino.
 >
 > **Proceso separado para el juego** (2026-12-12): `EmulationActivity` corre en `android:process=":emu"`. Si un core
 > nativo se cae, cae ese proceso y Ginny sigue viva (al volver, `MainActivity.onResume` ve la marca del core roto y

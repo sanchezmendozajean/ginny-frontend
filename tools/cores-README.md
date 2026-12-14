@@ -20,3 +20,6 @@ El nombre del archivo debe ser tal cual el `soFileName` de `emulation/InternalCo
 
 Al agregar un core, agrega también su texto de licencia en `licenses/` y su fila en Configuración → Créditos
 (Snes9x y Genesis Plus GX son de uso no comercial: dilo en la fila).
+
+Juegos de CD (PC Engine CD): la BIOS `syscard3.pce` va en la carpeta `BIOS/` de la Carpeta de Usuario, y Ginny pide el
+permiso «Acceso a todos los archivos» la primera vez que se abre un juego de CD.

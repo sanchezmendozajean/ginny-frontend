@@ -252,6 +252,13 @@ fun GameModal(
                         }
                     },
                 )
+                GameDialog.AllFilesAccess -> AllFilesAccessDialog(
+                    onCancel = { dialog = null },
+                    onConfirm = {
+                        dialog = null
+                        openAllFilesAccessSettings(deleteContext)
+                    },
+                )
                 GameDialog.DownloadCore -> missingCore?.let { core ->
                     DownloadCoreDialog(
                         core = core,
@@ -442,6 +449,10 @@ private fun GameCard(
                 is LaunchResult.CoreMissing -> {
                     restoreScreen()
                     onCoreMissing(result.core)
+                }
+                LaunchResult.NeedsAllFilesAccess -> {
+                    restoreScreen()
+                    onOpenDialog(GameDialog.AllFilesAccess)
                 }
                 is LaunchResult.Failed -> {
                     Toast.makeText(context, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
@@ -756,7 +767,7 @@ private fun buttonText(color: Color) = androidx.compose.ui.text.TextStyle(
 )
 
 /** Diálogos que abre el menú "Más" del modal del juego. */
-enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated, DownloadCore }
+enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated, DownloadCore, AllFilesAccess }
 
 /** Una opción del menú "Más". */
 private class MenuEntry(val label: String, val color: Color, val action: () -> Unit)

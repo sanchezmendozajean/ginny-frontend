@@ -31,6 +31,8 @@ sealed interface LaunchResult {
     data class EmulatorNotInstalled(val emulator: EmulatorTarget, val storeUrl: String?) : LaunchResult
     /** El core integrado que necesita el juego no está instalado: hay que descargarlo o importarlo. */
     data class CoreMissing(val core: com.ginny.frontend.emulation.InternalCore) : LaunchResult
+    /** Un juego de CD del emulador integrado necesita el permiso «Acceso a todos los archivos» y aún no se concedió. */
+    data object NeedsAllFilesAccess : LaunchResult
     data class Failed(val message: String) : LaunchResult
 }
 

@@ -204,6 +204,44 @@ fun SwitchToIntegratedDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     }
 }
 
+/** Los juegos de CD se leen por su ruta real: hace falta el permiso «Acceso a todos los archivos». */
+@Composable
+fun AllFilesAccessDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val palette = GinnyThemes.current
+    DialogCard(onDismiss = onCancel, contentWidth = 420.dp, focusLast = true) {
+        DialogTitle("Permiso para juegos de CD")
+        Text(
+            text = "Los juegos de CD tienen varios archivos grandes (.cue y .bin, o .chd). Para leerlos sin copiarlos, Ginny " +
+                "necesita el permiso «Acceso a todos los archivos». Se concede una vez en los ajustes de Android; vuelve " +
+                "aquí y pulsa Jugar.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Ahora no", onClick = onCancel)
+            GinnyButton("Abrir ajustes", primary = true, onClick = onConfirm)
+        }
+    }
+}
+
+/** Abre la pantalla de Android donde se concede «Acceso a todos los archivos» a Ginny (o la lista general si no existe). */
+fun openAllFilesAccessSettings(context: android.content.Context) {
+    val direct = android.content.Intent(
+        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+        android.net.Uri.parse("package:${context.packageName}"),
+    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(direct) }.onFailure {
+        runCatching {
+            context.startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+}
+
 /** Botón de acción destructiva: misma forma que [GinnyButton], en rojo. */
 @Composable
 private fun DangerButton(text: String, onClick: () -> Unit) {

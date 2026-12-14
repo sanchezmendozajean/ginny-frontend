@@ -76,6 +76,17 @@ class UserSaveSync(
         if (needs) pushFile(root, sub, local)
     }
 
+    /**
+     * Copia a [localBios] lo que haya en `BIOS/` de la Carpeta de Usuario y falte o sea más nuevo en local. Los juegos de CD
+     * necesitan su BIOS (p. ej. `syscard3.pce`) en el directorio de sistema del core. Bloquea.
+     */
+    suspend fun pullBios(localBios: File) = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = findDir(root() ?: return@runCatching, BIOS_DIR) ?: return@runCatching
+            dir.listFiles().filter { it.isFile }.forEach { doc -> doc.name?.let { pullFile(doc, File(localBios, it)) } }
+        }.onFailure { Log.w(TAG, "No se pudo traer la BIOS de la Carpeta de Usuario", it) }
+    }
+
     /** Copia la SRAM local `<juego>.srm` a `Saves/<sistema>/` de la Carpeta de Usuario. */
     fun pushSram(system: SystemId, file: File) {
         enqueue { root -> pushFile(root, listOf(SAVES_DIR, system.folderName), file) }
@@ -148,6 +159,7 @@ class UserSaveSync(
         private const val TAG = "UserSaveSync"
         private const val SAVES_DIR = "Saves"
         private const val STATES_DIR = "States"
+        private const val BIOS_DIR = "BIOS"
         private const val SRAM_EXT = ".srm"
         private const val TOLERANCE_MS = 2_000L
         // Como en ScrapStorage: otra mime haría que el proveedor SAF añada su extensión al nombre.
