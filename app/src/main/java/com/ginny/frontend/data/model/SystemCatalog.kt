@@ -103,11 +103,12 @@ object SystemCatalog {
             displayName = "PlayStation",
             romExtensions = setOf("iso", "bin", "cue", "chd", "pbp", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("pcsx_rearmed", "PCSX ReARMed", "pcsx_rearmed_libretro_android.so"),
                 RetroArchCore("swanstation", "SwanStation", "swanstation_libretro_android.so"),

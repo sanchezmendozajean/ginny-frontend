@@ -51,6 +51,21 @@ Los juegos de CD, además, piden dar a Ginny el permiso «Acceso a todos los arc
 (Ginny te lleva a los ajustes de Android la primera vez que abres uno).
 
 
+PLAYSTATION   (core PCSX ReARMed)
+---------------------------------
+La BIOS es OPCIONAL: sin ella Ginny emula la BIOS y casi todos los juegos funcionan, pero con una BIOS real
+mejora la compatibilidad (y se ve el arranque de la consola). Nombres reconocidos:
+  scph5501.bin     Norteamérica (la más usada)
+  scph5500.bin     Japón
+  scph5502.bin     Europa
+  scph7001.bin     Norteamérica (versión 4.1)
+  scph1001.bin     Norteamérica (versión 2.0)
+  scph101.bin      PS one
+  psxonpsp660.bin  BIOS de PSP para PS1 (alternativa)
+Los juegos (.cue+.bin, .chd, .iso, .pbp, .m3u) van en tu carpeta de ROMs. Para los de varios discos, usa un .m3u.
+Piden el permiso «Acceso a todos los archivos».
+
+
 NEO GEO, FINALBURN NEO Y MAME (arcade)
 --------------------------------------
 Aquí NO va nada: la BIOS (neogeo.zip) y los romsets padre se dejan en la misma carpeta de ROMs que los juegos.

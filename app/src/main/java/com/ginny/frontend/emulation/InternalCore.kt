@@ -26,6 +26,9 @@ object InternalCores {
             setOf(SystemId.GENESIS, SystemId.MASTERSYSTEM, SystemId.GAMEGEAR), 11),
         InternalCore("mednafen_pce_fast", "Beetle PCE Fast", "mednafen_pce_fast_libretro_android.so", setOf(SystemId.PCENGINE), 1),
         InternalCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so", setOf(SystemId.NGP, SystemId.NGPC), 1),
+        // PlayStation: PCSX ReARMed es el rápido para consolas portátiles (render por software, dinarec ARM64). Su BIOS es
+        // opcional: sin ella emula la BIOS (menos compatible).
+        InternalCore("pcsx_rearmed", "PCSX ReARMed", "pcsx_rearmed_libretro_android.so", setOf(SystemId.PS1), 1),
         // Arcade: el ROM es un .zip que depende de su romset padre y de BIOS (neogeo.zip) en la misma carpeta, y del
         // romset exacto de la versión del core (los nightly cambian). Pesan ~18 MB cada uno.
         InternalCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so", setOf(SystemId.NEOGEO, SystemId.FBNEO), 18),
@@ -48,6 +51,7 @@ object InternalCores {
         SystemId.NEOGEO to "fbneo",
         SystemId.FBNEO to "fbneo",
         SystemId.MAME to "mame2010",
+        SystemId.PS1 to "pcsx_rearmed",
     )
 
     /**
@@ -56,15 +60,18 @@ object InternalCores {
      */
     val cdRomExtensions: Set<String> = setOf("cue", "ccd", "chd", "m3u")
 
-    /** Sistemas arcade: sus ROMs son .zip que necesitan a su lado el romset padre y la BIOS (`neogeo.zip`). */
-    private val arcadeSystems: Set<SystemId> = setOf(SystemId.NEOGEO, SystemId.FBNEO, SystemId.MAME)
+    /**
+     * Sistemas cuyos juegos se leen siempre por su ruta real: los arcade (sus ROMs son .zip que necesitan a su lado el
+     * romset padre y la BIOS `neogeo.zip`) y PlayStation (imágenes de disco de cientos de MB, en varios formatos).
+     */
+    private val realPathSystems: Set<SystemId> = setOf(SystemId.NEOGEO, SystemId.FBNEO, SystemId.MAME, SystemId.PS1)
 
     /**
      * ¿Hay que darle al core la ruta real del juego (sin copiarlo)? Sí en los juegos de CD (varios archivos o cientos de
-     * MB) y en los arcade (el core busca el romset padre y la BIOS en la misma carpeta). Exige «Acceso a todos los archivos».
+     * MB), en PlayStation y en los arcade (el core busca el romset padre y la BIOS en la misma carpeta). Exige «Acceso a todos los archivos».
      */
     fun needsRealPath(systemId: SystemId, romFileName: String): Boolean =
-        systemId in arcadeSystems || romFileName.substringAfterLast('.', "").lowercase() in cdRomExtensions
+        systemId in realPathSystems || romFileName.substringAfterLast('.', "").lowercase() in cdRomExtensions
 
     /** Archivos de BIOS que un sistema de CD necesita en el directorio de sistema del core (nombre → patrón). */
     private val cdBios: Map<SystemId, Pair<String, Regex>> = mapOf(

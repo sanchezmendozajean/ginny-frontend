@@ -73,6 +73,11 @@ data class RetroPadMapping(val keyCodes: Map<RetroPadButton, Int>) {
             return when (systemId) {
                 // PC Engine: I y II (RetroPad B y A) más Select y Run (Start).
                 SystemId.GB, SystemId.GBC, SystemId.NES, SystemId.PCENGINE -> listOf(RetroPadButton.B, RetroPadButton.A) + common
+                // PlayStation: Cruz, Círculo, Cuadrado y Triángulo son B, A, Y y X del RetroPad; L1/R1/L2/R2 y Select/Start.
+                SystemId.PS1 -> listOf(
+                    RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
+                    RetroPadButton.L, RetroPadButton.R, RetroPadButton.L2, RetroPadButton.R2,
+                ) + common
                 // Arcade: A, B, C y D del Neo Geo son B, A, Y y X del RetroPad (FBNeo); en MAME 2010 los demás botones también
                 // salen de B, A, Y, X, L y R. Select es «insertar moneda» y Start es el Start del jugador 1.
                 SystemId.NEOGEO, SystemId.FBNEO, SystemId.MAME -> listOf(
