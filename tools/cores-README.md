@@ -17,6 +17,7 @@ El nombre del archivo debe ser tal cual el `soFileName` de `emulation/InternalCo
 | Genesis Plus GX | `genesis_plus_gx_libretro_android.so.zip` | Mega Drive / Genesis, Master System, Game Gear | 4 |
 | Beetle PCE Fast | `mednafen_pce_fast_libretro_android.so.zip` | PC Engine / TurboGrafx-16 | 6 |
 | Beetle NeoPop | `mednafen_ngp_libretro_android.so.zip` | Neo Geo Pocket, Neo Geo Pocket Color | 6 |
+| PCSX ReARMed | `pcsx_rearmed_libretro_android.so.zip` | PlayStation | 8 |
 | FinalBurn Neo | `fbneo_libretro_android.so.zip` | Neo Geo, FinalBurn Neo (arcade) | 7 |
 | MAME 2010 | `mame2010_libretro_android.so.zip` | MAME (arcade) | 7 |
 

@@ -210,6 +210,13 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > comprobar que existe cada pista. Solo PC Engine CD por ahora; PS1 y otros usarán el mismo camino.
 >
 >
+> **PlayStation** (2026-12-13): core `pcsx_rearmed` (PCSX ReARMed, ~0,5 MB; existe para arm64 en el buildbot), `GINNY`
+> primero y por defecto. Siempre por ruta real (`InternalCores.needsRealPath`, con «Acceso a todos los archivos»), en
+> cualquier formato (`.cue`, `.chd`, `.iso`, `.pbp`, `.m3u`). BIOS opcional (sin ella emula la suya); si está en `BIOS/` de
+> la Carpeta de Usuario se copia al directorio de sistema (`scph5501.bin`, `scph5500.bin`, `scph5502.bin`, `scph7001.bin`,
+> `scph1001.bin`, `scph101.bin`, `psxonpsp660.bin`; nombres sacados del `.so`). «Definir botones»: B, A, Y, X (Cruz,
+> Círculo, Cuadrado, Triángulo), L, R, L2, R2, Select y Start. Los sticks analógicos van al core sin reasignarse.
+>
 > **Arcade: Neo Geo, FinalBurn Neo y MAME** (2026-12-13): cores `fbneo` (Neo Geo y FBNeo, ~18 MB) y `mame2010` (MAME, ~17 MB),
 > con `GINNY` primero y por defecto. Usan el mismo camino que los CD (`InternalCores.needsRealPath`): el ROM es un `.zip`
 > que depende del romset padre y de la BIOS (`neogeo.zip`) en **su misma carpeta**, así que el core recibe la ruta real
