@@ -93,10 +93,10 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
                     systemId = systemId,
                     systemName = system.displayName,
                     buttons = buttons,
-                    current = buttons.firstOrNull { mapping.controlFor(it) == shownPicking },
+                    current = mapping.buttonFor(shownPicking)?.takeIf { it in buttons },
                     onPick = { button ->
                         picking = null
-                        scope.launch { settings.setRetroPadMappingFor(systemId, mapping.with(button, shownPicking.keyCode(mapping.layout))) }
+                        scope.launch { settings.setRetroPadMappingFor(systemId, mapping.assign(shownPicking.keyCode(mapping.layout), button)) }
                     },
                     onCancel = { picking = null },
                 )
@@ -150,7 +150,7 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
             title = "Restablecer controles",
             subtitle = "Vuelve a la posición del mando original de ${system.displayName}.",
         ) {
-            GinnyButton("Restablecer", enabled = mapping.overrides.isNotEmpty(), onClick = {
+            GinnyButton("Restablecer", enabled = mapping.isCustom, onClick = {
                 scope.launch { settings.setRetroPadMappingFor(systemId, mapping.reset()) }
             })
         }
@@ -206,8 +206,8 @@ private fun ControllerDiagram(
     modifier: Modifier = Modifier,
 ) {
     // Qué botón del sistema activa cada control (solo los botones que tiene el mando original de ese sistema).
-    val assigned: Map<PhysicalControl, RetroPadButton> =
-        buttons.mapNotNull { button -> mapping.controlFor(button)?.let { it to button } }.toMap()
+    val assigned: Map<PhysicalControl, RetroPadButton> = PhysicalControl.entries
+        .mapNotNull { control -> mapping.buttonFor(control)?.takeIf { it in buttons }?.let { control to it } }.toMap()
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth().aspectRatio(DrawingWidth / DrawingHeight)) {
         val scale = maxWidth.value / DrawingWidth // dp por unidad del dibujo
@@ -338,7 +338,7 @@ private fun ControlPickerDialog(
     systemName: String,
     buttons: List<RetroPadButton>,
     current: RetroPadButton?,
-    onPick: (RetroPadButton) -> Unit,
+    onPick: (RetroPadButton?) -> Unit,
     onCancel: () -> Unit,
 ) {
     BackHandler(onBack = onCancel) // B cancela
@@ -357,7 +357,7 @@ private fun ControlPickerDialog(
                     val slot: (@Composable (Color) -> Unit)? =
                         if (icon != null) { tint -> Icon(painterResource(icon), null, tint = tint, modifier = Modifier.size(16.dp)) } else null
                     GinnyButton(
-                        text = spokenName(label),
+                        text = if (icon != null) "" else label,
                         leadingIcon = slot,
                         primary = button == current,
                         onClick = { onPick(button) },
@@ -365,7 +365,8 @@ private fun ControlPickerDialog(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Ninguno", primary = current == null, onClick = { onPick(null) })
             GinnyButton("Cancelar", onClick = onCancel)
         }
     }
@@ -396,13 +397,4 @@ private fun padIconFor(label: String): Int? = when (label) {
     "□" -> R.drawable.ic_pad_square
     "△" -> R.drawable.ic_pad_triangle
     else -> null
-}
-
-/** El nombre en palabras de los símbolos de PlayStation, para el texto de los botones de la lista (el ícono va aparte). */
-private fun spokenName(label: String): String = when (label) {
-    "✕" -> "Cruz"
-    "○" -> "Círculo"
-    "□" -> "Cuadrado"
-    "△" -> "Triángulo"
-    else -> label
 }
