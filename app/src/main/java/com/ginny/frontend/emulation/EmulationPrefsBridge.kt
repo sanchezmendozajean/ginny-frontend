@@ -7,6 +7,7 @@ import com.ginny.frontend.GinnyApplication
 import com.ginny.frontend.data.model.SystemId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -41,7 +42,7 @@ object EmulationPrefsBridge {
         val settings = (context.applicationContext as GinnyApplication).container.settingsRepository
         when (intent.action) {
             ACTION_SHADER -> settings.setEmulationShaderFor(system, GameShader.byId(value))
-            ACTION_MAPPING -> settings.setRetroPadMappingFor(system, RetroPadMapping.decode(value))
+            ACTION_MAPPING -> settings.setRetroPadMappingFor(system, RetroPadMapping.decode(value, settings.buttonLayout.first()))
         }
     }
 }

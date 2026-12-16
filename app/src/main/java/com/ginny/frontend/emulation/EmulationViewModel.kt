@@ -264,7 +264,7 @@ class EmulationViewModel : ViewModel() {
         if (mappingIndex < mappingButtons.size) {
             startListening(mappingIndex)
         } else {
-            retroMapping = RetroPadMapping.DEFAULT
+            retroMapping = retroMapping.reset()
             actions?.saveMapping(retroMapping)
             message = "Controles restablecidos"
         }

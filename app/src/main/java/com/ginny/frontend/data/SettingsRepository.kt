@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "ginny_settings")
 
+/** Prefijo de la clave de los controles del juego de cada sistema (`emulation_retropad_<SISTEMA>`). */
+private const val RETROPAD_KEY_PREFIX = "emulation_retropad_"
+
 /** App-wide user preferences, persisted with Jetpack DataStore. */
 class SettingsRepository(private val context: Context) {
 
@@ -52,7 +55,7 @@ class SettingsRepository(private val context: Context) {
         fun coreFor(systemId: SystemId) = stringPreferencesKey("core_${systemId.name}")
         fun internalCoreFor(systemId: SystemId) = stringPreferencesKey("internal_core_${systemId.name}")
         fun shaderFor(systemId: SystemId) = stringPreferencesKey("emulation_shader_${systemId.name}")
-        fun retroPadFor(systemId: SystemId) = stringPreferencesKey("emulation_retropad_${systemId.name}")
+        fun retroPadFor(systemId: SystemId) = stringPreferencesKey("$RETROPAD_KEY_PREFIX${systemId.name}")
         fun buttonFor(button: LogicalButton) = intPreferencesKey("button_${button.name}")
         fun packageOverrideFor(systemId: SystemId) = stringPreferencesKey("package_override_${systemId.name}")
         fun romFolderFor(systemId: SystemId) = stringPreferencesKey("rom_folder_${systemId.name}")
@@ -126,13 +129,30 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Distribución de los botones frontales: solo afecta los íconos de la leyenda. */
-    val buttonLayout: Flow<ButtonLayout> = context.dataStore.data.map { prefs ->
+    val buttonLayout: Flow<ButtonLayout> = context.dataStore.data.map { prefs -> layoutOf(prefs) }
+
+    private fun layoutOf(prefs: androidx.datastore.preferences.core.Preferences): ButtonLayout =
         prefs[Keys.BUTTON_LAYOUT]?.let { name -> runCatching { ButtonLayout.valueOf(name) }.getOrNull() }
             ?: ButtonLayout.YX_BA
-    }
 
+    /**
+     * Cambia la distribución del mando. Los controles del juego que el usuario personalizó se conservan **por posición**
+     * ([RetroPadMapping.rebased]): al pasar de Xbox a Nintendo, el botón de la derecha cambia de letra y la asignación
+     * que tenía sigue en él.
+     */
     suspend fun setButtonLayout(layout: ButtonLayout) {
-        context.dataStore.edit { it[Keys.BUTTON_LAYOUT] = layout.name }
+        context.dataStore.edit { prefs ->
+            val old = layoutOf(prefs)
+            if (old != layout) {
+                prefs.asMap().keys.filter { it.name.startsWith(RETROPAD_KEY_PREFIX) }.forEach { key ->
+                    val typed = stringPreferencesKey(key.name)
+                    val stored = prefs[typed] ?: return@forEach
+                    val encoded = RetroPadMapping.decode(stored, old).rebased(layout).encode()
+                    if (encoded.isEmpty()) prefs.remove(typed) else prefs[typed] = encoded
+                }
+            }
+            prefs[Keys.BUTTON_LAYOUT] = layout.name
+        }
     }
 
     /**
@@ -296,7 +316,7 @@ class SettingsRepository(private val context: Context) {
 
     /** Controles del juego integrado de un sistema (qué tecla física activa cada botón del RetroPad). */
     fun retroPadMappingFor(systemId: SystemId): Flow<RetroPadMapping> = context.dataStore.data.map { prefs ->
-        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)])
+        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)], layoutOf(prefs))
     }
 
     suspend fun setRetroPadMappingFor(systemId: SystemId, mapping: RetroPadMapping) {

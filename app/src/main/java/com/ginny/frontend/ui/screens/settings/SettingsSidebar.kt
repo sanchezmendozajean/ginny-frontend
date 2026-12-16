@@ -39,6 +39,7 @@ enum class SettingsSection(val label: String) {
     Interfaz("Interfaz"),
     Carpetas("Carpetas"),
     Sistemas("Sistemas"), // antes "Emuladores": emulador, core y carpeta de ROMs de cada sistema
+    Controles("Controles"), // qué botón del mando activa cada botón del sistema, sobre un dibujo del mando
     Cores("Cores"), // cores de la emulación integrada: descargar, importar, exportar y quitar
     Scrapper("Scrapper"), // credenciales de SteamGridDB / ScreenScraper y qué descargar
     Creditos("Créditos"), // a quién se deben la música, los datos, el arte y las bibliotecas
@@ -84,7 +85,8 @@ fun SettingsSidebar(
 
         Spacer(Modifier.height(18.dp))
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Siete secciones: filas algo más bajas para que quepan con el título y la indicación de cierre (modal de ~400 dp).
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val nav = LocalSettingsNav.current
             SettingsSection.entries.forEach { section ->
                 SectionItem(
@@ -119,7 +121,7 @@ private fun SectionItem(label: String, selected: Boolean, onClick: () -> Unit, c
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(36.dp)
             .then(if (cursorTarget != null) Modifier.cursorTarget(cursorTarget) else Modifier)
             .then(
                 if (selected) {

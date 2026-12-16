@@ -366,6 +366,17 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   teclas de la hotkey configurada piden confirmar pulsándolas otra vez. Se guarda por sistema en DataStore
   (`emulation_retropad_<SISTEMA>`, solo lo que difiere del valor por defecto); «Restablecer» lo borra. Atrás del sistema
   cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
+- **Configuración > Controles** (`ControlesOptions`, `PhysicalControl`): la misma asignación, pero desde el dibujo del mando
+  (`arte/controles.svg`, 510 × 365 unidades). Se elige un sistema del emulador integrado; los controles que activan un
+  botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, I/II en PC Engine,
+  «Moneda» en arcade…) y los demás quedan negros. Tocar un control (o A con el cursor) abre, encima de toda la
+  Configuración (`LocalSettingsOverlay`), la lista de botones del sistema; el elegido queda asignado a ese control (si
+  otro lo tenía, intercambian). `PhysicalControl` es la **posición** física (cuatro frontales, L1/R1/L2/R2, Select, Start,
+  cruceta, L3/R3); `keyCode(layout)` la traduce al keycode de Android según la distribución. Las asignaciones siguen
+  guardándose como keycodes (mismo formato de siempre), y los valores por defecto ahora son **posicionales según la
+  distribución** (Nintendo o Xbox, la misma de Interfaz). Al cambiar la distribución, `SettingsRepository.setButtonLayout`
+  reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
+  L3 y R3 son botones del RetroPad nuevos (PS1).
 - **Tamaño**: la pantalla del Odin mide unos 470 dp de alto; por eso las filas del menú son de 40 dp y la lista de
   «Definir botones» (hasta 14 filas) se desplaza siguiendo el cursor.
 - **Salir**: «¿Guardar el estado antes de salir?» Sí (guarda `auto` y sale), No, Cancelar. La SRAM del juego siempre se
