@@ -368,7 +368,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
 - **Configuración > Controles** (`ControlesOptions`, `PhysicalControl`): la misma asignación, pero desde el dibujo del mando
   (`arte/controles.svg`, 510 × 365 unidades). Se elige un sistema del emulador integrado; los controles que activan un
-  botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, I/II en PC Engine,
+  botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, 1/2 en PC Engine y Master System,
   «Moneda» en arcade…) y los demás quedan negros. Tocar un control (o A con el cursor) abre, encima de toda la
   Configuración (`LocalSettingsOverlay`), la lista de botones del sistema; el elegido queda asignado a ese control sin
   quitárselo al que ya lo tenía (un botón puede tener varios controles; un control, un solo botón; «Ninguno» lo deja libre). `PhysicalControl` es la **posición** física (cuatro frontales, L1/R1/L2/R2, Select, Start,
