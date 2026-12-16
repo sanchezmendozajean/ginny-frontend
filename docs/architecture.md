@@ -377,9 +377,9 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   distribución** (Nintendo o Xbox, la misma de Interfaz). Al cambiar la distribución, `SettingsRepository.setButtonLayout`
   reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
   L3 y R3 son botones del RetroPad nuevos (PS1).
-  Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, 1, 2, 3 y
-  los símbolos ✕ ○ □ △), convertidos a vector con un script de una sola vez; donde no hay ícono (Select, Start, Run, Moneda,
-  R1, R2, R3…) se escribe el texto.
+  Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, R1, R2, R3, 1, 2, 3 y
+  los símbolos ✕ ○ □ △), convertidos a vector con un script de una sola vez; donde no hay ícono (Select, Start, Run, Moneda…)
+  se escribe el texto.
 - **Tamaño**: la pantalla del Odin mide unos 470 dp de alto; por eso las filas del menú son de 40 dp y la lista de
   «Definir botones» (hasta 14 filas) se desplaza siguiendo el cursor.
 - **Salir**: «¿Guardar el estado antes de salir?» Sí (guarda `auto` y sale), No, Cancelar. La SRAM del juego siempre se

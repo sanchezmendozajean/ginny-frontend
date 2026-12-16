@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_R1.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M11.111,11.317 L22.222,11.317 L22.222,89.095 L11.111,89.095 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M55.556,11.317 L77.778,11.317 L77.778,22.45 L55.556,22.45 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M55.556,77.984 L88.889,77.984 L88.889,89.117 L55.556,89.117 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M66.667,22.428 L77.778,22.428 L77.778,77.962 L66.667,77.962 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M22.223,11.317 L33.334,11.317 L33.334,22.428 L22.223,22.428 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M22.223,44.65 L33.334,44.65 L33.334,55.761 L22.223,55.761 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M33.334,22.428 L44.445,22.428 L44.445,44.65 L33.334,44.65 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M33.334,55.761 L44.445,55.761 L44.445,89.094 L33.334,89.094 Z"
+        android:fillColor="#FF000000" />
+</vector>

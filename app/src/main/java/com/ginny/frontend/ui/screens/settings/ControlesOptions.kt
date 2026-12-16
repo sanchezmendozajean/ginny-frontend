@@ -376,7 +376,7 @@ private fun ControlPickerDialog(
 
 /**
  * El ícono de «Iconos del sistema» que corresponde a un nombre de botón de [RetroPadMapping.nativeLabel], o null si no
- * hay (entonces se escribe el texto: Select, Start, Run, Moneda, R1, R2…). El SNES llama «L» a su hombro: usa el de L1.
+ * hay (entonces se escribe el texto: Select, Start, Run, Moneda, R1, R2…). El SNES llama «L» y «R» a sus hombros: usan los de L1 y R1.
  */
 private fun padIconFor(label: String): Int? = when (label) {
     "A" -> R.drawable.ic_pad_a
@@ -389,6 +389,9 @@ private fun padIconFor(label: String): Int? = when (label) {
     "L", "L1" -> R.drawable.ic_pad_l1
     "L2" -> R.drawable.ic_pad_l2
     "L3" -> R.drawable.ic_pad_l3
+    "R", "R1" -> R.drawable.ic_pad_r1
+    "R2" -> R.drawable.ic_pad_r2
+    "R3" -> R.drawable.ic_pad_r3
     "1" -> R.drawable.ic_pad_n1
     "2" -> R.drawable.ic_pad_n2
     "3" -> R.drawable.ic_pad_n3
