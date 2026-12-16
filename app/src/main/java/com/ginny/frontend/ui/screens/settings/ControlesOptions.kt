@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,9 +34,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ginny.frontend.R
 import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.SystemCatalog
 import com.ginny.frontend.data.model.SystemId
@@ -222,6 +225,7 @@ private fun ControllerDiagram(
                 button == spot.control.dpadButton() -> ""
                 else -> RetroPadMapping.nativeLabel(systemId, button)
             }
+            val icon = padIconFor(text)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -230,7 +234,14 @@ private fun ControllerDiagram(
                     .settingsFocus(onActivate = { onTap(spot.control) })
                     .pointerInput(spot.control) { detectTapGestures { onTap(spot.control) } },
             ) {
-                if (text.isNotEmpty()) {
+                if (icon != null) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = text,
+                        tint = Ink,
+                        modifier = Modifier.size((minOf(spot.w, spot.h) * scale * 0.62f).dp),
+                    )
+                } else if (text.isNotEmpty()) {
                     Text(
                         text = text,
                         fontFamily = GinnyFont,
@@ -341,8 +352,13 @@ private fun ControlPickerDialog(
         buttons.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 row.forEach { button ->
+                    val label = RetroPadMapping.nativeLabel(systemId, button)
+                    val icon = padIconFor(label)
+                    val slot: (@Composable (Color) -> Unit)? =
+                        if (icon != null) { tint -> Icon(painterResource(icon), null, tint = tint, modifier = Modifier.size(16.dp)) } else null
                     GinnyButton(
-                        text = RetroPadMapping.nativeLabel(systemId, button),
+                        text = spokenName(label),
+                        leadingIcon = slot,
                         primary = button == current,
                         onClick = { onPick(button) },
                     )
@@ -353,4 +369,40 @@ private fun ControlPickerDialog(
             GinnyButton("Cancelar", onClick = onCancel)
         }
     }
+}
+
+// ── Íconos de los botones ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * El ícono de «Iconos del sistema» que corresponde a un nombre de botón de [RetroPadMapping.nativeLabel], o null si no
+ * hay (entonces se escribe el texto: Select, Start, Run, Moneda, R1, R2…). El SNES llama «L» a su hombro: usa el de L1.
+ */
+private fun padIconFor(label: String): Int? = when (label) {
+    "A" -> R.drawable.ic_pad_a
+    "B" -> R.drawable.ic_pad_b
+    "C" -> R.drawable.ic_pad_c
+    "D" -> R.drawable.ic_pad_d
+    "X" -> R.drawable.ic_pad_x
+    "Y" -> R.drawable.ic_pad_y
+    "Z" -> R.drawable.ic_pad_z
+    "L", "L1" -> R.drawable.ic_pad_l1
+    "L2" -> R.drawable.ic_pad_l2
+    "L3" -> R.drawable.ic_pad_l3
+    "1" -> R.drawable.ic_pad_n1
+    "2" -> R.drawable.ic_pad_n2
+    "3" -> R.drawable.ic_pad_n3
+    "✕" -> R.drawable.ic_pad_cross
+    "○" -> R.drawable.ic_pad_circle
+    "□" -> R.drawable.ic_pad_square
+    "△" -> R.drawable.ic_pad_triangle
+    else -> null
+}
+
+/** El nombre en palabras de los símbolos de PlayStation, para el texto de los botones de la lista (el ícono va aparte). */
+private fun spokenName(label: String): String = when (label) {
+    "✕" -> "Cruz"
+    "○" -> "Círculo"
+    "□" -> "Cuadrado"
+    "△" -> "Triángulo"
+    else -> label
 }

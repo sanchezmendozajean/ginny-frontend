@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_Y.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M66.667,11.111 L77.778,11.111 L77.778,33.311 L66.667,33.311 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M22.222,11.111 L33.333,11.111 L33.333,33.311 L22.222,33.311 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M44.445,44.445 L55.556,44.445 L55.556,88.912 L44.445,88.912 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M55.556,33.334 L66.667,33.334 L66.667,44.467 L55.556,44.467 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M33.334,33.334 L44.445,33.334 L44.445,44.467 L33.334,44.467 Z"
+        android:fillColor="#FF000000" />
+</vector>
