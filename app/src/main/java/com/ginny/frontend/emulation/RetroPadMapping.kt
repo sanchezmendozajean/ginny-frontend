@@ -203,8 +203,8 @@ data class RetroPadMapping(
                     else -> button.label
                 }
                 SystemId.PCENGINE -> when (button) {
-                    RetroPadButton.B -> "I"
-                    RetroPadButton.A -> "II"
+                    RetroPadButton.B -> "1"
+                    RetroPadButton.A -> "2"
                     RetroPadButton.START -> "Run"
                     else -> button.label
                 }
