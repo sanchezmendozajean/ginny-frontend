@@ -163,6 +163,9 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
 private const val DrawingWidth = 510f
 private const val DrawingHeight = 365f
 
+/** Lado del ícono dentro de un control, en unidades del dibujo: el 62 % del diámetro (50) de un botón, igual en todos. */
+private const val IconSize = 31f
+
 private val Ink = Color(0xFF111111)
 private val Pending = Color(0xFF666666)
 
@@ -239,7 +242,7 @@ private fun ControllerDiagram(
                         painter = painterResource(icon),
                         contentDescription = text,
                         tint = Ink,
-                        modifier = Modifier.size((minOf(spot.w, spot.h) * scale * 0.62f).dp),
+                        modifier = Modifier.size((IconSize * scale).dp), // el mismo tamaño en todos los controles
                     )
                 } else if (text.isNotEmpty()) {
                     Text(
