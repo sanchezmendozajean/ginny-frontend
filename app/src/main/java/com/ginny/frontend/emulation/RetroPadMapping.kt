@@ -109,6 +109,9 @@ data class RetroPadMapping(
     companion object {
         val DEFAULT = RetroPadMapping()
 
+        /** Nombre del botón que cambia el mando de PC Engine entre 2 y 6 botones. */
+        const val MODE_SWITCH_LABEL = "Modo 2/6"
+
         /** Sin tecla (ningún control activa ese botón). */
         const val NO_KEY = KeyEvent.KEYCODE_UNKNOWN
 
@@ -152,8 +155,13 @@ data class RetroPadMapping(
             val dpad = listOf(RetroPadButton.UP, RetroPadButton.DOWN, RetroPadButton.LEFT, RetroPadButton.RIGHT)
             val common = listOf(RetroPadButton.SELECT, RetroPadButton.START) + dpad
             return when (systemId) {
-                // PC Engine: I y II (RetroPad B y A) más Select y Run (Start).
-                SystemId.GB, SystemId.GBC, SystemId.NES, SystemId.PCENGINE -> listOf(RetroPadButton.B, RetroPadButton.A) + common
+                SystemId.GB, SystemId.GBC, SystemId.NES -> listOf(RetroPadButton.B, RetroPadButton.A) + common
+                // PC Engine: I (RetroPad A) y II (B); III a VI (Y, X, L y R) del mando de 6 botones; L2 es «Mode Switch», que
+                // cambia el mando entre 2 y 6 botones; Select y Run (Start). Ids verificados en las descripciones de entrada del core.
+                SystemId.PCENGINE -> listOf(
+                    RetroPadButton.A, RetroPadButton.B, RetroPadButton.Y, RetroPadButton.X,
+                    RetroPadButton.L, RetroPadButton.R, RetroPadButton.L2,
+                ) + common
                 // PlayStation: Cruz, Círculo, Cuadrado y Triángulo son B, A, Y y X del RetroPad; L1/R1/L2/R2, L3/R3 y Select/Start.
                 SystemId.PS1 -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
@@ -202,9 +210,15 @@ data class RetroPadMapping(
                     RetroPadButton.R -> "R1"
                     else -> button.label
                 }
+                // Números romanos del mando: I = RetroPad A (derecha), II = B (abajo), III = Y, IV = X, V = L, VI = R.
                 SystemId.PCENGINE -> when (button) {
-                    RetroPadButton.B -> "1"
-                    RetroPadButton.A -> "2"
+                    RetroPadButton.A -> "1"
+                    RetroPadButton.B -> "2"
+                    RetroPadButton.Y -> "3"
+                    RetroPadButton.X -> "4"
+                    RetroPadButton.L -> "5"
+                    RetroPadButton.R -> "6"
+                    RetroPadButton.L2 -> MODE_SWITCH_LABEL
                     RetroPadButton.START -> "Run"
                     else -> button.label
                 }

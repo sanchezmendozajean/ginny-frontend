@@ -395,6 +395,7 @@ private fun padIconFor(label: String): Int? = when (label) {
     "R", "R1" -> R.drawable.ic_pad_r1
     "R2" -> R.drawable.ic_pad_r2
     "R3" -> R.drawable.ic_pad_r3
+    RetroPadMapping.MODE_SWITCH_LABEL -> R.drawable.ic_pad_switch
     "1" -> R.drawable.ic_pad_n1
     "2" -> R.drawable.ic_pad_n2
     "3" -> R.drawable.ic_pad_n3

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_switch.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M54.828,96.033 C54.803,96.033 54.776,96.033 54.75,96.033 C52.565,96.026 51.76,93.195 53.547,91.939 C60.204,87.26 63.438,79.023 63.438,69.645 L61.116,69.645 C53.662,69.645 49.004,61.568 52.727,55.12 L56.237,49.038 L59.353,43.641 L65.293,33.355 C69.024,26.899 78.34,26.899 82.072,33.355 L94.637,55.12 C98.359,61.568 93.702,69.645 86.248,69.645 L83.926,69.645 C83.926,84.216 69.407,96.033 54.828,96.033 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="8"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M45.038,4.004 C45.063,4.004 45.09,4.004 45.117,4.004 C47.301,4.01 48.108,6.843 46.32,8.098 C39.662,12.777 36.429,21.014 36.429,30.391 L38.75,30.391 C46.204,30.391 50.862,38.469 47.139,44.916 L43.631,50.999 L40.514,56.396 L34.574,66.682 C30.842,73.138 21.527,73.138 17.796,66.682 L5.23,44.916 C1.507,38.469 6.165,30.391 13.618,30.391 L15.94,30.391 C15.94,15.822 30.459,4.004 45.038,4.004 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="8"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round" />
+</vector>

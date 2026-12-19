@@ -198,7 +198,7 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 > (`GINNY` primero y por defecto) y a `InternalCores`. «Definir botones» muestra 1 y 2 (B y A del RetroPad) y Start.
 >
 > **PC Engine y Neo Geo Pocket / Color** (2026-12-12): cores Beetle PCE Fast y Beetle NeoPop (descargables, ~0,4 y ~0,2 MB;
-> sus `.so` existen en el buildbot arm64). `GINNY` primero y por defecto; «Definir botones»: PC Engine I y II (B y A del
+> sus `.so` existen en el buildbot arm64). `GINNY` primero y por defecto; «Definir botones»: PC Engine I y II (A y B del
 > RetroPad) + Select y Run; Neo Geo Pocket A, B y Option. **Juegos de CD** (`.cue`, `.ccd`, `.chd`, `.m3u`;
 > `InternalCores.cdRomExtensions`): no se cargan en memoria ni se copian a caché. El core los lee por su **ruta real**
 > (`SafUtils.realPathOrNull(romUri)` → `gameFilePath`), lo que exige el permiso `MANAGE_EXTERNAL_STORAGE` («Acceso a todos
@@ -377,6 +377,9 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   distribución** (Nintendo o Xbox, la misma de Interfaz). Al cambiar la distribución, `SettingsRepository.setButtonLayout`
   reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
   L3 y R3 son botones del RetroPad nuevos (PS1).
+  PC Engine ofrece el mando de **6 botones**: I = RetroPad A, II = B, III = Y, IV = X, V = L, VI = R, y L2 es «Mode Switch» del core
+  (cambia entre 2 y 6 botones durante el juego; ícono `ic_pad_switch`). Los ids salen de las descripciones de entrada de
+  Beetle PCE Fast (leídas del `.so`); un juego de 2 botones ignora III a VI.
   Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, R1, R2, R3, 1, 2, 3 y
   los símbolos ✕ ○ □ △), convertidos a vector con un script de una sola vez; donde no hay ícono (Select, Start, Run, Moneda…)
   se escribe el texto.
