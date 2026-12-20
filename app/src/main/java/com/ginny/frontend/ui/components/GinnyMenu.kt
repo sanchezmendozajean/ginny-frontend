@@ -92,6 +92,8 @@ private val MenuItemHeight = 48.dp
 /** Alto de cada opción cuando las opciones llevan un ícono grande en lugar de texto. */
 private val MenuIconItemHeight = 80.dp
 private val MenuIconSize = 64.dp
+/** Ancho de cada opción cuando las opciones con ícono se ponen una al lado de la otra. */
+private val MenuIconTileWidth = 104.dp
 private val MenuVerticalPadding = 8.dp
 private val MenuCorner = 14.dp
 private val MenuGap = 4.dp
@@ -182,7 +184,9 @@ private fun MenuContent(
     var highlight by remember { mutableIntStateOf(initialHighlight.coerceIn(0, (items.size - 1).coerceAtLeast(0))) }
     val focus = remember { FocusRequester() }
     val scroll = rememberScrollState()
-    val itemHeight = if (items.any { it.icon != null }) MenuIconItemHeight else MenuItemHeight
+    // Con íconos grandes, las opciones van una al lado de la otra (izquierda / derecha las mueven); si no, en lista vertical.
+    val horizontal = items.any { it.icon != null }
+    val itemHeight = if (horizontal) MenuIconItemHeight else MenuItemHeight
     val fade = remember { Animatable(0f) }
     // Los bloques de toque no se reinician cuando cambian estas funciones: se leen siempre las últimas.
     val currentOnChoose by rememberUpdatedState(onChoose)
@@ -216,10 +220,13 @@ private fun MenuContent(
                 if (event.type == KeyEventType.KeyDown) {
                     val button = buttonMapping.buttonForKeyCode(event.nativeKeyEvent.keyCode)
                     when {
-                        button == LogicalButton.DPAD_UP -> if (highlight > 0) { highlight--; sound?.playFocusSound() }
-                        button == LogicalButton.DPAD_DOWN -> if (highlight < items.lastIndex) { highlight++; sound?.playFocusSound() }
+                        horizontal && button == LogicalButton.DPAD_LEFT -> if (highlight > 0) { highlight--; sound?.playFocusSound() }
+                        horizontal && button == LogicalButton.DPAD_RIGHT -> if (highlight < items.lastIndex) { highlight++; sound?.playFocusSound() }
+                        horizontal && (button == LogicalButton.DPAD_UP || button == LogicalButton.DPAD_DOWN) -> onDismiss()
+                        !horizontal && button == LogicalButton.DPAD_UP -> if (highlight > 0) { highlight--; sound?.playFocusSound() }
+                        !horizontal && button == LogicalButton.DPAD_DOWN -> if (highlight < items.lastIndex) { highlight++; sound?.playFocusSound() }
                         button == LogicalButton.A -> { sound?.playActivateSound(); onChoose(highlight) }
-                        button in closeButtons -> onDismiss()
+                        !horizontal && button in closeButtons -> onDismiss()
                     }
                 }
                 true // el menú se queda con todas las teclas mientras está abierto
@@ -229,8 +236,9 @@ private fun MenuContent(
         val screenHeight = constraints.maxHeight.toFloat()
         val margin = with(density) { ScreenMargin.toPx() }
         val gap = with(density) { MenuGap.toPx() }
-        val menuWidth = with(density) { width.toPx() }
-        val fullHeight = with(density) { (itemHeight * items.size + MenuVerticalPadding * 2).toPx() }
+        val menuWidthDp = if (horizontal) MenuIconTileWidth * items.size + 12.dp else width
+        val menuWidth = with(density) { menuWidthDp.toPx() }
+        val fullHeight = with(density) { (if (horizontal) itemHeight + MenuVerticalPadding * 2 else itemHeight * items.size + MenuVerticalPadding * 2).toPx() }
 
         // Debajo del botón si cabe (o si hay más sitio abajo que arriba); si no, encima. Si ni así cabe, se recorta y desplaza.
         val below = screenHeight - anchor.bottom - gap - margin
@@ -245,7 +253,7 @@ private fun MenuContent(
             modifier = Modifier
                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                 .graphicsLayer { alpha = fade.value }
-                .width(width)
+                .width(menuWidthDp)
                 .height(with(density) { menuHeight.toDp() })
                 .shadow(12.dp, shape)
                 .background(Color.White, shape) // sin esto el menú sería transparente
@@ -254,7 +262,38 @@ private fun MenuContent(
                 .verticalScroll(scroll)
                 .padding(vertical = MenuVerticalPadding),
         ) {
-            items.forEachIndexed { index, item ->
+            if (horizontal) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+                    items.forEachIndexed { index, item ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .width(MenuIconTileWidth)
+                                .height(itemHeight)
+                                .then(
+                                    if (index == highlight) {
+                                        Modifier.background(palette.accent.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .pointerInput(index) { detectTapGestures { currentOnChoose(index) } },
+                        ) {
+                            item.icon?.let { icon ->
+                                Image(painter = painterResource(icon), contentDescription = item.label, modifier = Modifier.size(MenuIconSize))
+                            }
+                            if (item.checked) {
+                                Text(
+                                    "✓",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = accentText(),
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else items.forEachIndexed { index, item ->
                 val highlighted = index == highlight
                 val textColor = item.color ?: if (item.checked) accentText() else palette.ink
                 Row(
