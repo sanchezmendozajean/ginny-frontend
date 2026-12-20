@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ginny.frontend.R
-import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.SystemCatalog
 import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.emulation.InternalCores
@@ -82,7 +81,6 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
 
     val mappingFlow = remember(systemId) { settings.retroPadMappingFor(systemId) }
     val mapping by mappingFlow.collectAsState(initial = RetroPadMapping.forSystem(systemId))
-    val layout by settings.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
 
     // El control que se está reasignando: el diálogo con la lista de botones sale encima de toda la Configuración.
     var picking by remember { mutableStateOf<PhysicalControl?>(null) }
@@ -114,18 +112,6 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
                 selected = systemId,
                 options = systems.map { it.displayName to it.id },
                 onSelect = { systemId = it },
-                width = 260.dp,
-            )
-        }
-        SettingsDivider()
-        SettingsRow(
-            title = "Distribución del mando",
-            subtitle = "Elige la de tu mando (en la Odin, la que tengas en los ajustes del dispositivo). Es la misma de Interfaz.",
-        ) {
-            GinnyDropdown(
-                selected = layout,
-                options = listOf("Nintendo (A a la derecha)" to ButtonLayout.YX_BA, "Xbox (A abajo)" to ButtonLayout.XY_AB),
-                onSelect = { viewModel.setButtonLayout(it) },
                 width = 260.dp,
             )
         }

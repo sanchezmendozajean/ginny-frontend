@@ -386,6 +386,8 @@ fun <T> GinnyDropdown(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = 240.dp,
+    /** Dibujos de las opciones (mismo orden que [options]): la lista los muestra grandes en lugar del texto; el campo sigue mostrando el texto de la elegida. */
+    optionIcons: List<Int>? = null,
 ) {
     val palette = GinnyThemes.current
     val nav = LocalSettingsNav.current
@@ -438,7 +440,9 @@ fun <T> GinnyDropdown(
         GinnyMenu(
             expanded = expanded,
             anchor = anchor,
-            items = options.map { (label, value) -> GinnyMenuItem(label, checked = value == selected) },
+            items = options.mapIndexed { i, (label, value) ->
+                GinnyMenuItem(label, checked = value == selected, icon = optionIcons?.getOrNull(i))
+            },
             initialHighlight = selectedIndex,
             onChoose = { index ->
                 close()

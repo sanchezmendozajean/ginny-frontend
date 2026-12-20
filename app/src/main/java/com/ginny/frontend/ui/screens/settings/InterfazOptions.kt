@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ginny.frontend.data.model.BundledMusicTrack
 import com.ginny.frontend.emulation.PauseHotkeyPreset
+import com.ginny.frontend.R
 import com.ginny.frontend.data.model.ButtonLayout
 import com.ginny.frontend.data.model.MusicSelection
 import com.ginny.frontend.ui.components.settings.GinnyDropdown
@@ -95,6 +96,8 @@ fun InterfazOptions(viewModel: SettingsViewModel) {
                     options = ButtonLayout.entries.map { it.label to it },
                     onSelect = { viewModel.setButtonLayout(it) },
                     width = ControlWidth + 52.dp, // mismo ancho que el desplegable de pista
+                    // La lista enseña el rombo de botones de cada distribución; el campo muestra su texto (YX/BA).
+                    optionIcons = ButtonLayout.entries.map { if (it == ButtonLayout.YX_BA) R.drawable.ic_layout_yxba else R.drawable.ic_layout_xyab },
                 )
             }
         }

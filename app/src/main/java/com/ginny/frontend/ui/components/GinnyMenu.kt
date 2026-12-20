@@ -3,6 +3,7 @@ package com.ginny.frontend.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +49,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -72,7 +75,13 @@ import kotlin.math.roundToInt
  */
 
 /** Una opción de un menú. [color] la tiñe (ej. "Eliminar" en rojo); [checked] la marca como la elegida (negrita, ✓). */
-data class GinnyMenuItem(val label: String, val color: Color? = null, val checked: Boolean = false)
+data class GinnyMenuItem(
+    val label: String,
+    val color: Color? = null,
+    val checked: Boolean = false,
+    /** Dibujo (vector con sus colores) que se muestra grande en lugar del texto; [label] queda como descripción. */
+    val icon: Int? = null,
+)
 
 /** Color del texto de la opción elegida: el del tema, más oscuro para que se lea sobre blanco. */
 @Composable
@@ -80,6 +89,9 @@ private fun accentText(): Color = GinnyThemes.current.accent.adjust(lightness = 
 
 /** Alto de cada opción del menú. Fijo, para poder calcular el alto total antes de medir. */
 private val MenuItemHeight = 48.dp
+/** Alto de cada opción cuando las opciones llevan un ícono grande en lugar de texto. */
+private val MenuIconItemHeight = 80.dp
+private val MenuIconSize = 64.dp
 private val MenuVerticalPadding = 8.dp
 private val MenuCorner = 14.dp
 private val MenuGap = 4.dp
@@ -170,6 +182,7 @@ private fun MenuContent(
     var highlight by remember { mutableIntStateOf(initialHighlight.coerceIn(0, (items.size - 1).coerceAtLeast(0))) }
     val focus = remember { FocusRequester() }
     val scroll = rememberScrollState()
+    val itemHeight = if (items.any { it.icon != null }) MenuIconItemHeight else MenuItemHeight
     val fade = remember { Animatable(0f) }
     // Los bloques de toque no se reinician cuando cambian estas funciones: se leen siempre las últimas.
     val currentOnChoose by rememberUpdatedState(onChoose)
@@ -188,7 +201,7 @@ private fun MenuContent(
     }
     // Mantiene a la vista la opción resaltada (si hay más opciones de las que caben).
     LaunchedEffect(highlight) {
-        val itemPx = with(density) { MenuItemHeight.toPx() }
+        val itemPx = with(density) { itemHeight.toPx() }
         scroll.animateScrollTo((highlight * itemPx - itemPx).coerceAtLeast(0f).roundToInt())
     }
 
@@ -217,7 +230,7 @@ private fun MenuContent(
         val margin = with(density) { ScreenMargin.toPx() }
         val gap = with(density) { MenuGap.toPx() }
         val menuWidth = with(density) { width.toPx() }
-        val fullHeight = with(density) { (MenuItemHeight * items.size + MenuVerticalPadding * 2).toPx() }
+        val fullHeight = with(density) { (itemHeight * items.size + MenuVerticalPadding * 2).toPx() }
 
         // Debajo del botón si cabe (o si hay más sitio abajo que arriba); si no, encima. Si ni así cabe, se recorta y desplaza.
         val below = screenHeight - anchor.bottom - gap - margin
@@ -248,7 +261,7 @@ private fun MenuContent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(MenuItemHeight)
+                        .height(itemHeight)
                         .padding(horizontal = 6.dp)
                         // La resaltada: fondo del acento suave, como una píldora dentro del menú.
                         .then(
@@ -261,15 +274,25 @@ private fun MenuContent(
                         .pointerInput(index) { detectTapGestures { currentOnChoose(index) } }
                         .padding(horizontal = 12.dp),
                 ) {
-                    Text(
-                        text = item.label,
-                        fontFamily = GinnyFont,
-                        fontWeight = if (item.checked) FontWeight.ExtraBold else FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = textColor,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (item.icon != null) {
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            Image(
+                                painter = painterResource(item.icon),
+                                contentDescription = item.label,
+                                modifier = Modifier.size(MenuIconSize),
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = item.label,
+                            fontFamily = GinnyFont,
+                            fontWeight = if (item.checked) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = textColor,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     if (item.checked) Text("✓", fontWeight = FontWeight.ExtraBold, color = accentText())
                 }
             }
