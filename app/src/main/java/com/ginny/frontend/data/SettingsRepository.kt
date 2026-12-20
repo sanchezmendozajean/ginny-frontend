@@ -147,7 +147,8 @@ class SettingsRepository(private val context: Context) {
                 prefs.asMap().keys.filter { it.name.startsWith(RETROPAD_KEY_PREFIX) }.forEach { key ->
                     val typed = stringPreferencesKey(key.name)
                     val stored = prefs[typed] ?: return@forEach
-                    val encoded = RetroPadMapping.decode(stored, old).rebased(layout).encode()
+                    val system = SystemId.entries.firstOrNull { it.name == key.name.removePrefix(RETROPAD_KEY_PREFIX) }
+                    val encoded = RetroPadMapping.decode(stored, old, system).rebased(layout).encode()
                     if (encoded.isEmpty()) prefs.remove(typed) else prefs[typed] = encoded
                 }
             }
@@ -316,7 +317,7 @@ class SettingsRepository(private val context: Context) {
 
     /** Controles del juego integrado de un sistema (qué tecla física activa cada botón del RetroPad). */
     fun retroPadMappingFor(systemId: SystemId): Flow<RetroPadMapping> = context.dataStore.data.map { prefs ->
-        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)], layoutOf(prefs))
+        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)], layoutOf(prefs), systemId)
     }
 
     suspend fun setRetroPadMappingFor(systemId: SystemId, mapping: RetroPadMapping) {

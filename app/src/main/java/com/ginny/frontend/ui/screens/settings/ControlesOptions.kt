@@ -81,7 +81,7 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
     val buttons = remember(systemId) { RetroPadMapping.buttonsFor(systemId) }
 
     val mappingFlow = remember(systemId) { settings.retroPadMappingFor(systemId) }
-    val mapping by mappingFlow.collectAsState(initial = RetroPadMapping.DEFAULT)
+    val mapping by mappingFlow.collectAsState(initial = RetroPadMapping.forSystem(systemId))
     val layout by settings.buttonLayout.collectAsState(initial = ButtonLayout.YX_BA)
 
     // El control que se está reasignando: el diálogo con la lista de botones sale encima de toda la Configuración.
@@ -145,7 +145,7 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
                 buttons = buttons,
                 mapping = mapping,
                 onTap = { picking = it },
-                modifier = Modifier.padding(horizontal = 6.dp),
+                modifier = Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(0.9f), // 90 % del ancho
             )
         }
         SettingsDivider()

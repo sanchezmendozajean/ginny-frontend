@@ -41,13 +41,15 @@ enum class RetroPadButton(val label: String, val retroKeyCode: Int, val defaultC
 data class RetroPadMapping(
     val changes: Map<Int, RetroPadButton?> = emptyMap(),
     val layout: ButtonLayout = ButtonLayout.YX_BA,
+    /** El sistema: algunos traen una distribución de fábrica distinta de la del mando original ([factoryChanges]). */
+    val systemId: SystemId? = null,
 ) {
     /** true si el usuario cambió algo respecto al mando original. */
     val isCustom: Boolean get() = changes.isNotEmpty()
 
     /** El mapeo efectivo: tecla → botón (los valores por defecto con los cambios encima). */
     val table: Map<Int, RetroPadButton> by lazy {
-        val result = defaultTable(layout).toMutableMap()
+        val result = defaultTable(layout, systemId).toMutableMap()
         changes.forEach { (code, button) -> if (button == null) result.remove(code) else result[code] = button }
         result
     }
@@ -63,14 +65,15 @@ data class RetroPadMapping(
     /** La tecla principal de [button] (la suya por defecto si la conserva), o [NO_KEY] si ninguna lo activa. */
     fun keyCodeFor(button: RetroPadButton): Int {
         val codes = keyCodesFor(button)
-        return codes.firstOrNull { it == button.defaultControl.keyCode(layout) } ?: codes.firstOrNull() ?: NO_KEY
+        val default = defaultTable(layout, systemId)
+        return codes.firstOrNull { default[it] == button } ?: codes.firstOrNull() ?: NO_KEY
     }
 
     /** Hace que [keyCode] active [button] (o ninguno, con null). El botón conserva las demás teclas que ya tenía. */
     fun assign(keyCode: Int, button: RetroPadButton?): RetroPadMapping {
         val result = table.toMutableMap()
         if (button == null) result.remove(keyCode) else result[keyCode] = button
-        return fromTable(result, layout)
+        return fromTable(result, layout, systemId)
     }
 
     /**
@@ -85,11 +88,11 @@ data class RetroPadMapping(
         if (previous != NO_KEY && previous != keyCode) {
             if (displaced != null && displaced != button) result[previous] = displaced else result.remove(previous)
         }
-        return fromTable(result, layout)
+        return fromTable(result, layout, systemId)
     }
 
     /** Los controles por defecto (posición del mando original) con la misma distribución. */
-    fun reset(): RetroPadMapping = RetroPadMapping(emptyMap(), layout)
+    fun reset(): RetroPadMapping = RetroPadMapping(emptyMap(), layout, systemId)
 
     /**
      * Pasa lo que el usuario cambió a otra distribución **conservando la posición** de cada control: si el mando pasó de
@@ -98,7 +101,7 @@ data class RetroPadMapping(
     fun rebased(to: ButtonLayout): RetroPadMapping {
         if (to == layout) return this
         val moved = changes.mapKeys { (code, _) -> PhysicalControl.fromKeyCode(code, layout)?.keyCode(to) ?: code }
-        return normalized(moved, to)
+        return normalized(moved, to, systemId)
     }
 
     /** `97=A,96=NONE,…` (tecla=botón; NONE = sin botón). Solo lo que difiere del valor por defecto. Para DataStore. */
@@ -116,25 +119,48 @@ data class RetroPadMapping(
         const val NO_KEY = KeyEvent.KEYCODE_UNKNOWN
 
         /** Tecla → botón del mando original, según la distribución. */
-        private fun defaultTable(layout: ButtonLayout): Map<Int, RetroPadButton> =
-            RetroPadButton.entries.associateBy { it.defaultControl.keyCode(layout) }
+        private fun defaultTable(layout: ButtonLayout, systemId: SystemId?): Map<Int, RetroPadButton> {
+            val table = RetroPadButton.entries.associateBy { it.defaultControl.keyCode(layout) }.toMutableMap()
+            factoryChanges(systemId).forEach { (control, button) ->
+                val code = control.keyCode(layout)
+                if (button == null) table.remove(code) else table[code] = button
+            }
+            return table
+        }
 
-        private fun normalized(changes: Map<Int, RetroPadButton?>, layout: ButtonLayout): RetroPadMapping {
-            val default = defaultTable(layout)
-            return RetroPadMapping(changes.filter { (code, button) -> button != default[code] }, layout)
+        /**
+         * Distribución de fábrica de cada sistema, distinta de la posición del mando original: control → botón (null = sin
+         * botón). Va por **posición**, así que vale igual con la distribución Xbox o Nintendo.
+         * NES, Game Boy, Game Boy Color y GBA: A abajo y B a la izquierda; el control de la derecha queda libre.
+         */
+        private fun factoryChanges(systemId: SystemId?): Map<PhysicalControl, RetroPadButton?> = when (systemId) {
+            SystemId.NES, SystemId.GB, SystemId.GBC, SystemId.GBA -> mapOf(
+                PhysicalControl.FACE_BOTTOM to RetroPadButton.A,
+                PhysicalControl.FACE_LEFT to RetroPadButton.B,
+                PhysicalControl.FACE_RIGHT to null,
+            )
+            else -> emptyMap()
+        }
+
+        /** El mapeo de fábrica de [systemId] con la [layout] dada (sin cambios del usuario). */
+        fun forSystem(systemId: SystemId, layout: ButtonLayout = ButtonLayout.YX_BA) = RetroPadMapping(emptyMap(), layout, systemId)
+
+        private fun normalized(changes: Map<Int, RetroPadButton?>, layout: ButtonLayout, systemId: SystemId?): RetroPadMapping {
+            val default = defaultTable(layout, systemId)
+            return RetroPadMapping(changes.filter { (code, button) -> button != default[code] }, layout, systemId)
         }
 
         /** Convierte una tabla completa en «solo lo que cambió». */
-        private fun fromTable(table: Map<Int, RetroPadButton>, layout: ButtonLayout): RetroPadMapping {
-            val default = defaultTable(layout)
+        private fun fromTable(table: Map<Int, RetroPadButton>, layout: ButtonLayout, systemId: SystemId?): RetroPadMapping {
+            val default = defaultTable(layout, systemId)
             val changes = HashMap<Int, RetroPadButton?>()
             (table.keys + default.keys).forEach { code -> if (table[code] != default[code]) changes[code] = table[code] }
-            return RetroPadMapping(changes, layout)
+            return RetroPadMapping(changes, layout, systemId)
         }
 
         /** Lee lo guardado. Acepta el formato nuevo (`tecla=BOTÓN`) y el antiguo (`BOTÓN=tecla`, un botón → una tecla). */
-        fun decode(text: String?, layout: ButtonLayout): RetroPadMapping {
-            var mapping = RetroPadMapping(emptyMap(), layout)
+        fun decode(text: String?, layout: ButtonLayout, systemId: SystemId? = null): RetroPadMapping {
+            var mapping = RetroPadMapping(emptyMap(), layout, systemId)
             if (text.isNullOrBlank()) return mapping
             text.split(',').forEach { part ->
                 val (key, value) = part.split('=', limit = 2).takeIf { it.size == 2 } ?: return@forEach
