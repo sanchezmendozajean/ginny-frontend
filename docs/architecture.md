@@ -370,7 +370,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   (`emulation_retropad_<SISTEMA>`, solo lo que difiere del valor por defecto); «Restablecer» lo borra. Atrás del sistema
   cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
 - **Configuración > Controles** (`ControlesOptions`, `PhysicalControl`): la misma asignación, pero desde el dibujo del mando
-  (`arte/controles.svg`, 510 × 322,5 unidades). Se elige un sistema del emulador integrado; los controles que activan un
+  (`arte/controles.svg`, 510 × 306,5 unidades). Se elige un sistema del emulador integrado; los controles que activan un
   botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, 1/2 en PC Engine y Master System,
   «Moneda» en arcade…) y los demás quedan negros. Tocar un control (o A con el cursor) abre, encima de toda la
   Configuración (`LocalSettingsOverlay`), la lista de botones del sistema; el elegido queda asignado a ese control sin

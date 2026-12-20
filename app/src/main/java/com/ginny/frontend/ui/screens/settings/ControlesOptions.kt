@@ -162,9 +162,9 @@ fun ControlesOptions(viewModel: SettingsViewModel) {
 
 // ── Dibujo del mando ─────────────────────────────────────────────────────────────────────────────────────
 
-/** Tamaño del dibujo (`arte/controles.svg`, 510 × 322,5), en las unidades de ese archivo. Todo lo de abajo está en ellas. */
+/** Tamaño del dibujo (`arte/controles.svg`, 510 × 306,5), en las unidades de ese archivo. Todo lo de abajo está en ellas. */
 private const val DrawingWidth = 510f
-private const val DrawingHeight = 322.5f
+private const val DrawingHeight = 306.5f
 
 /** Lado del ícono dentro de un control, en unidades del dibujo: el 62 % del diámetro (50) de un botón, igual en todos. */
 private const val IconSize = 31f
@@ -193,8 +193,8 @@ private val Spots = listOf(
     Spot(PhysicalControl.DPAD_DOWN, 50f, 195f, 50f, 50f),
     Spot(PhysicalControl.DPAD_LEFT, 0f, 145f, 50f, 50f),
     Spot(PhysicalControl.DPAD_RIGHT, 100f, 145f, 50f, 50f),
-    Spot(PhysicalControl.L3, 100f, 220f, 100f, 100f),
-    Spot(PhysicalControl.R3, 310f, 220f, 100f, 100f),
+    Spot(PhysicalControl.L3, 110f, 205f, 100f, 100f),
+    Spot(PhysicalControl.R3, 300f, 205f, 100f, 100f),
 )
 
 /** El botón del sistema que cada dirección de la cruceta activa «de fábrica» (para saber si basta dibujar la flecha). */
@@ -334,12 +334,12 @@ private fun DrawScope.drawController(k: Float, assigned: Map<PhysicalControl, Re
 
     // Sticks: anillo y, dentro, el botón que se presiona (L3 / R3).
     fun stick(cx: Float, cy: Float, active: Boolean) {
-        drawCircle(Ink, radius = 50f * k, center = Offset(cx * k, cy * k), style = Stroke(width = 5f * k))
+        drawCircle(Ink, radius = 50f * k, center = Offset(cx * k, cy * k), style = Stroke(width = 3f * k))
         if (active) drawCircle(Ink, radius = 28f * k, center = Offset(cx * k, cy * k))
         drawCircle(if (active) Color.White else Ink, radius = 25f * k, center = Offset(cx * k, cy * k))
     }
-    stick(150f, 270f, on(PhysicalControl.L3))
-    stick(360f, 270f, on(PhysicalControl.R3))
+    stick(160f, 255f, on(PhysicalControl.L3))
+    stick(350f, 255f, on(PhysicalControl.R3))
 
     // Cruceta: la cruz y, sobre cada brazo, su flecha.
     drawRoundRect(Ink, Offset(50f * k, 95f * k), Size(50f * k, 150f * k), CornerRadius(25f * k))
