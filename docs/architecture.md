@@ -367,7 +367,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   (`emulation_retropad_<SISTEMA>`, solo lo que difiere del valor por defecto); «Restablecer» lo borra. Atrás del sistema
   cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
 - **Configuración > Controles** (`ControlesOptions`, `PhysicalControl`): la misma asignación, pero desde el dibujo del mando
-  (`arte/controles.svg`, 510 × 365 unidades). Se elige un sistema del emulador integrado; los controles que activan un
+  (`arte/controles.svg`, 510 × 322,5 unidades). Se elige un sistema del emulador integrado; los controles que activan un
   botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, 1/2 en PC Engine y Master System,
   «Moneda» en arcade…) y los demás quedan negros. Tocar un control (o A con el cursor) abre, encima de toda la
   Configuración (`LocalSettingsOverlay`), la lista de botones del sistema; el elegido queda asignado a ese control sin
@@ -378,7 +378,8 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
   L3 y R3 son botones del RetroPad nuevos (PS1).
   **Distribución de fábrica por sistema** (`RetroPadMapping.factoryChanges`, por posición, vale en Xbox y Nintendo): NES, Game Boy,
-  Game Boy Color y GBA llevan A abajo y B a la izquierda, con el control de la derecha libre. «Restablecer» vuelve a ella; el
+  Game Boy Color y GBA llevan A abajo y B a la izquierda, con el control de la derecha libre. SNES: lo mismo girado
+  (A abajo, B izquierda, Y arriba, X derecha). «Restablecer» vuelve a ella; el
   resto de sistemas sigue con la posición del mando original. Lo guardado por el usuario son solo los cambios sobre esa base.
   PC Engine ofrece el mando de **6 botones**: I = RetroPad A, II = B, III = Y, IV = X, V = L, VI = R, y L2 es «Mode Switch» del core
   (cambia entre 2 y 6 botones durante el juego; ícono `ic_pad_switch`). Los ids salen de las descripciones de entrada de

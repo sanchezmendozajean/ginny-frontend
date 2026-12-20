@@ -139,6 +139,13 @@ data class RetroPadMapping(
                 PhysicalControl.FACE_LEFT to RetroPadButton.B,
                 PhysicalControl.FACE_RIGHT to null,
             )
+            // SNES: la misma idea girada un cuarto de vuelta (A abajo, B a la izquierda, Y arriba, X a la derecha).
+            SystemId.SNES -> mapOf(
+                PhysicalControl.FACE_BOTTOM to RetroPadButton.A,
+                PhysicalControl.FACE_LEFT to RetroPadButton.B,
+                PhysicalControl.FACE_TOP to RetroPadButton.Y,
+                PhysicalControl.FACE_RIGHT to RetroPadButton.X,
+            )
             else -> emptyMap()
         }
 
