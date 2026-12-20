@@ -18,6 +18,7 @@ El nombre del archivo debe ser tal cual el `soFileName` de `emulation/InternalCo
 | Beetle PCE Fast | `mednafen_pce_fast_libretro_android.so.zip` | PC Engine / TurboGrafx-16 | 6 |
 | Beetle NeoPop | `mednafen_ngp_libretro_android.so.zip` | Neo Geo Pocket, Neo Geo Pocket Color | 6 |
 | PCSX ReARMed | `pcsx_rearmed_libretro_android.so.zip` | PlayStation | 8 |
+| Flycast | `flycast_libretro_android.so.zip` | Dreamcast, Naomi, Atomiswave | 5 |
 | Retro8 | `retro8_libretro_android.so.zip` | PICO-8 | 1 |
 | Mupen64Plus-Next | `mupen64plus_next_gles3_libretro_android.so.zip` | Nintendo 64 | 2 |
 | FinalBurn Neo | `fbneo_libretro_android.so.zip` | Neo Geo, FinalBurn Neo (arcade) | 7 |

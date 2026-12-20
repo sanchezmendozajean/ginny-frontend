@@ -227,6 +227,7 @@ object SystemCatalog {
             romExtensions = setOf("chd", "gdi", "cdi", "zip"),
             availableEmulators = listOf(
                 EmulatorTarget.REDREAM,
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
@@ -277,7 +278,7 @@ object SystemCatalog {
                 // compatible con PICO-8, también distribuida en el buildbot oficial de libretro.
                 RetroArchCore("retro8", "Retro8", "retro8_libretro_android.so"),
             ),
-            defaultRetroArchCoreId = "fake08",
+            defaultRetroArchCoreId = "retro8",
         ),
         SystemDefinition(
             id = SystemId.ATOMISWAVE,
@@ -287,11 +288,12 @@ object SystemCatalog {
             // no vive junto a los ROMs: Flycast la busca en la carpeta `system/dc/` propia de
             // RetroArch, así que acá no hace falta excludedFileNames.
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("flycast", "Flycast", "flycast_libretro_android.so"),
             ),
@@ -337,11 +339,12 @@ object SystemCatalog {
             // Misma nota que Atomiswave: la BIOS (naomi.zip / naomi_boot.bin) va en `system/dc/` de
             // RetroArch, no junto a los ROMs.
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("flycast", "Flycast", "flycast_libretro_android.so"),
             ),

@@ -638,3 +638,11 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
 > **PICO-8** (2026-12-20): core Retro8 (`retro8`, ~0,7 MB, descargable, GPL-3.0) como emulador por defecto. Los carts son
 > `.p8` y `.p8.png` y se cargan como los de cartucho. Botones (leídos de las descripciones de entrada del core): O = A del
 > RetroPad, X = B, cruceta y Start (menú de pausa del cart); en Controles se dibujan ○ y ✕. Sin probar en dispositivo.
+
+> **Dreamcast, Naomi y Atomiswave** (2026-12-20): core Flycast (`flycast`, ~17 MB, descargable, GPL-2.0, render por GPU).
+> Naomi y Atomiswave usan Ginny por defecto; en Dreamcast sigue Redream por defecto y Ginny es una alternativa. Los tres se
+> abren por ruta real (zip de romset o `.gdi`/`.cdi`/`.chd`) y piden «Acceso a todos los archivos». Dreamcast arranca con BIOS
+> emulada; Naomi exige `naomi.zip` y Atomiswave `awbios.zip` en `BIOS/` de la Carpeta de Usuario (`missingCdBios`). Antes de
+> abrir, la BIOS se copia también a `bios/dc/`, donde Flycast la busca. Las memorias VMU se guardan en `saves/<sistema>/`
+> como archivos aparte y **no** se reflejan en la Carpeta de Usuario (el espejo solo copia la SRAM). Botones: A, B, X, Y por
+> posición, gatillos L2/R2, Start y stick izquierdo; sin probar en dispositivo.

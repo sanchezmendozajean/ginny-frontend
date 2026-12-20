@@ -213,6 +213,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                         // La BIOS de un CD (p. ej. syscard3.pce) viene de la carpeta BIOS de la Carpeta de Usuario; en los
                         // arcade la BIOS (neogeo.zip) va junto a los juegos y no se comprueba aquí.
                         sync.pullBios(system)
+                        // Flycast busca su BIOS en <sistema>/dc/ (dc_boot.bin, naomi.zip, awbios.zip...).
+                        if (core.id == "flycast") copyBiosToDc(system)
                         InternalCores.missingCdBios(systemId, system)?.let { throw IOException(it) }
                         cdPath
                     } else {
@@ -307,6 +309,15 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         view.frameSpeed = 1
         view.audioEnabled = true
         if (hardwareRendered) view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+    }
+
+    /** Copia los archivos de [system] a `[system]/dc/`, la carpeta donde Flycast busca su BIOS. */
+    private fun copyBiosToDc(system: File) {
+        val dc = File(system, "dc").apply { mkdirs() }
+        system.listFiles()?.filter { it.isFile }?.forEach { f ->
+            val target = File(dc, f.name)
+            if (!target.isFile || target.lastModified() < f.lastModified()) f.copyTo(target, overwrite = true)
+        }
     }
 
     /** Suelta todo lo que el core crea pulsado, para que el juego no se quede con un botón «atascado» al pausar. */

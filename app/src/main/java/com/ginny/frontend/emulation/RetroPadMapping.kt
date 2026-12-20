@@ -211,6 +211,17 @@ data class RetroPadMapping(
                 SystemId.NGP, SystemId.NGPC -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
                 // PICO-8: O (RetroPad A) y X (RetroPad B), la cruceta y Start (menú de pausa del cart). Ids leídos del core.
                 SystemId.PICO8 -> listOf(RetroPadButton.A, RetroPadButton.B, RetroPadButton.START) + dpad
+                // Dreamcast / Naomi / Atomiswave (Flycast): A, B, X, Y por posición (B, A, Y, X del RetroPad), gatillos L2/R2,
+                // Start y cruceta; el stick izquierdo es analógico. Los arcade añaden Select (moneda). Convención de Flycast, no
+                // verificada en el binario.
+                SystemId.DREAMCAST -> listOf(
+                    RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
+                    RetroPadButton.L2, RetroPadButton.R2, RetroPadButton.START,
+                ) + dpad
+                SystemId.NAOMI, SystemId.ATOMISWAVE -> listOf(
+                    RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
+                    RetroPadButton.L2, RetroPadButton.R2, RetroPadButton.SELECT, RetroPadButton.START,
+                ) + dpad
                 SystemId.GBA -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.L, RetroPadButton.R) + common
                 // Nintendo 64: A (RetroPad B), B (Y), Z (L2), L, R y Start. Los botones C van al stick derecho (analógico).
                 SystemId.N64 -> listOf(
@@ -262,6 +273,13 @@ data class RetroPadMapping(
                     else -> button.label
                 }
                 SystemId.NGP, SystemId.NGPC -> if (button == RetroPadButton.START) "Option" else button.label
+                SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE -> when (button) {
+                    RetroPadButton.B -> "A"
+                    RetroPadButton.A -> "B"
+                    RetroPadButton.Y -> "X"
+                    RetroPadButton.X -> "Y"
+                    else -> button.label
+                }
                 SystemId.PICO8 -> when (button) {
                     RetroPadButton.A -> "○"
                     RetroPadButton.B -> "✕"

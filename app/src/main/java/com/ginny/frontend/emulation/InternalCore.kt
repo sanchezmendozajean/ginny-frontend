@@ -37,6 +37,10 @@ object InternalCores {
         InternalCore("mame2010", "MAME 2010 (romset ~0.139)", "mame2010_libretro_android.so", setOf(SystemId.MAME), 17),
         // PICO-8: Retro8, reimplementación libre (render por software, ~0,7 MB). Los carts son .p8 o .p8.png.
         InternalCore("retro8", "Retro8", "retro8_libretro_android.so", setOf(SystemId.PICO8), 1),
+        // Sega Dreamcast, Naomi y Atomiswave: Flycast (render por GPU, ~17 MB). Dreamcast arranca sin BIOS (BIOS emulada);
+        // Naomi y Atomiswave exigen su BIOS (naomi.zip / awbios.zip) y un romset zip del mismo conjunto que el core.
+        InternalCore("flycast", "Flycast", "flycast_libretro_android.so",
+            setOf(SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE), 17, hardwareRendered = true),
         // Nintendo 64: Mupen64Plus-Next en su variante GLES3 (render por GPU). No necesita BIOS.
         InternalCore("mupen64plus_next_gles3", "Mupen64Plus-Next", "mupen64plus_next_gles3_libretro_android.so",
             setOf(SystemId.N64), 6, hardwareRendered = true),
@@ -61,6 +65,9 @@ object InternalCores {
         SystemId.PS1 to "pcsx_rearmed",
         SystemId.N64 to "mupen64plus_next_gles3",
         SystemId.PICO8 to "retro8",
+        SystemId.DREAMCAST to "flycast",
+        SystemId.NAOMI to "flycast",
+        SystemId.ATOMISWAVE to "flycast",
     )
 
     /**
@@ -73,7 +80,10 @@ object InternalCores {
      * Sistemas cuyos juegos se leen siempre por su ruta real: los arcade (sus ROMs son .zip que necesitan a su lado el
      * romset padre y la BIOS `neogeo.zip`) y PlayStation (imágenes de disco de cientos de MB, en varios formatos).
      */
-    private val realPathSystems: Set<SystemId> = setOf(SystemId.NEOGEO, SystemId.FBNEO, SystemId.MAME, SystemId.PS1)
+    private val realPathSystems: Set<SystemId> = setOf(
+        SystemId.NEOGEO, SystemId.FBNEO, SystemId.MAME, SystemId.PS1,
+        SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE,
+    )
 
     /**
      * ¿Hay que darle al core la ruta real del juego (sin copiarlo)? Sí en los juegos de CD (varios archivos o cientos de
@@ -85,6 +95,8 @@ object InternalCores {
     /** Archivos de BIOS que un sistema de CD necesita en el directorio de sistema del core (nombre → patrón). */
     private val cdBios: Map<SystemId, Pair<String, Regex>> = mapOf(
         SystemId.PCENGINE to ("syscard3.pce" to Regex("(?i)syscard.*\\.pce")),
+        SystemId.NAOMI to ("naomi.zip" to Regex("(?i)naomi\\.zip")),
+        SystemId.ATOMISWAVE to ("awbios.zip" to Regex("(?i)awbios\\.zip")),
     )
 
     /** Mensaje si falta la BIOS de CD de [systemId] en [biosDir]; null si está o el sistema no la necesita. */

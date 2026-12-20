@@ -34,6 +34,7 @@ private const val MAX_README_BYTES = 64 * 1024L
 private val OLD_README_HASHES = setOf(
     "39f654ca5f4ac4cb", // solo PC Engine CD
     "4996c4ab9f329b59", // + arcade
+    "efbfff1429331c14", // + PlayStation
 )
 
 private fun readmeHash(text: String): String {
@@ -91,6 +92,17 @@ Ginny lee los juegos directamente de su carpeta, así que los encuentra ahí. Lo
 corresponder a la versión del romset del core (FinalBurn Neo actual; MAME 2010, romset ~0.139).
 También piden el permiso «Acceso a todos los archivos».
 
+
+DREAMCAST, NAOMI Y ATOMISWAVE   (core Flycast)
+----------------------------------------------
+Dreamcast: la BIOS es OPCIONAL (sin ella Ginny emula la BIOS). Si la tienes, nombres reconocidos:
+  dc_boot.bin      BIOS de Dreamcast
+  dc_flash.bin     Memoria flash de Dreamcast
+Naomi y Atomiswave SÍ necesitan su BIOS, como archivo .zip (sin descomprimir):
+  naomi.zip        BIOS de Naomi
+  awbios.zip       BIOS de Atomiswave
+Los juegos (.gdi, .cdi, .chd en Dreamcast; .zip en Naomi y Atomiswave) van en tu carpeta de ROMs y deben coincidir con
+la versión del core. Piden el permiso «Acceso a todos los archivos».
 
 Esta carpeta y este archivo los crea Ginny. Puedes editarlo: no se vuelve a sobrescribir.
 """.trimIndent()
