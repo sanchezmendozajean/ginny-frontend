@@ -44,6 +44,7 @@ import com.ginny.frontend.emulation.ui.PauseOverlay
 import com.ginny.frontend.ui.components.LocalButtonLayout
 import com.ginny.frontend.ui.theme.GinnyTheme
 import com.ginny.frontend.ui.util.LocalSoundManager
+import android.opengl.GLSurfaceView
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import com.swordfish.libretrodroid.Variable
@@ -78,6 +79,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     private var buttonMapping: ButtonMapping = ButtonMapping.DEFAULT
 
     private var retroView by mutableStateOf<GLRetroView?>(null)
+    /** El core activo renderiza con la GPU: la pausa detiene el repintado de la vista en lugar de usar solo frameSpeed. */
+    private var hardwareRendered = false
 
     /** True cuando el core ya dibujó su primer frame: antes no hay juego cargado y no se puede pedir estado ni SRAM. */
     @Volatile private var gameReady = false
@@ -154,6 +157,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val systemId = intent.getStringExtra(EXTRA_SYSTEM)?.let { name -> runCatching { SystemId.valueOf(name) }.getOrNull() }
         val core = intent.getStringExtra(EXTRA_CORE)?.let(InternalCores::byId)
         val romFileName = intent.getStringExtra(EXTRA_FILE_NAME)
+        hardwareRendered = core?.hardwareRendered == true
         if (romUri == null || systemId == null || core == null || romFileName == null) {
             fail("Faltan datos para iniciar el juego")
             return
@@ -283,6 +287,9 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         emulationPaused = true
         view.frameSpeed = 0
         view.audioEnabled = false
+        // Un core con render por GPU dibuja dentro de retro_run: con frameSpeed 0 no repinta y el último buffer queda
+        // indefinido. Se detiene el repintado de la vista y el compositor conserva el último frame (y PixelCopy lo lee).
+        if (hardwareRendered) view.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
         pendingShot = null
         if (captureDelayMs > 0) handler.postDelayed({ captureFrame(view) }, captureDelayMs) else captureFrame(view)
         vm.open()
@@ -299,6 +306,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         emulationPaused = false
         view.frameSpeed = 1
         view.audioEnabled = true
+        if (hardwareRendered) view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
     }
 
     /** Suelta todo lo que el core crea pulsado, para que el juego no se quede con un botón «atascado» al pausar. */

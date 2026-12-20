@@ -13,6 +13,8 @@ data class InternalCore(
     val soFileName: String,
     val systems: Set<SystemId>,
     val approxSizeMb: Int,
+    /** Renderiza con la GPU (OpenGL ES) dentro de `retro_run`: la pausa no puede basarse en `frameSpeed = 0`. */
+    val hardwareRendered: Boolean = false,
 )
 
 /** Catálogo de cores integrados y el core por defecto de cada sistema. */
@@ -33,6 +35,9 @@ object InternalCores {
         // romset exacto de la versión del core (los nightly cambian). Pesan ~18 MB cada uno.
         InternalCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so", setOf(SystemId.NEOGEO, SystemId.FBNEO), 18),
         InternalCore("mame2010", "MAME 2010 (romset ~0.139)", "mame2010_libretro_android.so", setOf(SystemId.MAME), 17),
+        // Nintendo 64: Mupen64Plus-Next en su variante GLES3 (render por GPU). No necesita BIOS.
+        InternalCore("mupen64plus_next_gles3", "Mupen64Plus-Next", "mupen64plus_next_gles3_libretro_android.so",
+            setOf(SystemId.N64), 6, hardwareRendered = true),
     )
 
     /** Core por defecto de cada sistema (el que se usa si el usuario no eligió otro). */
@@ -52,6 +57,7 @@ object InternalCores {
         SystemId.FBNEO to "fbneo",
         SystemId.MAME to "mame2010",
         SystemId.PS1 to "pcsx_rearmed",
+        SystemId.N64 to "mupen64plus_next_gles3",
     )
 
     /**

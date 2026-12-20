@@ -368,11 +368,12 @@ object SystemCatalog {
             displayName = "Nintendo 64",
             romExtensions = setOf("n64", "z64", "v64", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 // Mupen64Plus-Next no se distribuye como un único .so — el buildbot de libretro
                 // solo publica variantes separadas por versión de GLES (verificado contra el

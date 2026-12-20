@@ -626,3 +626,11 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
   una fase 2 si se decide investigar sus formatos propios.
 - Los logos de sistema por defecto son generados en runtime (mosaico de color + sigla) salvo que se
   reemplacen los PNGs en `app/src/main/assets/system-logos/` antes de compilar.
+
+> **Nintendo 64** (2026-12-20): core Mupen64Plus-Next GLES3 (`mupen64plus_next_gles3`, ~6 MB, descargable) como emulador por
+> defecto de N64. Sin BIOS; los ROMs (`.z64`, `.n64`, `.v64`, `.zip`) se cargan como los de cartucho. Es el primer core con
+> **render por GPU** (`InternalCore.hardwareRendered`): LibretroDroid dibuja dentro de `retro_run`, así que `frameSpeed = 0`
+> no repinta y el último buffer queda indefinido. Para pausar, `EmulationActivity` pone la vista en `RENDERMODE_WHEN_DIRTY`
+> (el compositor conserva el último frame y `PixelCopy` lo lee) y la devuelve a `CONTINUOUSLY` al reanudar. Consecuencia: en
+> N64 la vista previa de shaders del menú no se actualiza hasta reanudar. Controles: A = B del RetroPad, B = Y, Z = L2,
+> L, R, Start; los botones C van al stick derecho (no reasignable). Sin probar en dispositivo.

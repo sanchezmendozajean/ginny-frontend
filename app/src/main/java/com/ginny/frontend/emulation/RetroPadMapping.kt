@@ -210,6 +210,10 @@ data class RetroPadMapping(
                 // Neo Geo Pocket: A, B y Option (Start); no tiene Select.
                 SystemId.NGP, SystemId.NGPC -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
                 SystemId.GBA -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.L, RetroPadButton.R) + common
+                // Nintendo 64: A (RetroPad B), B (Y), Z (L2), L, R y Start. Los botones C van al stick derecho (analógico).
+                SystemId.N64 -> listOf(
+                    RetroPadButton.B, RetroPadButton.Y, RetroPadButton.L2, RetroPadButton.L, RetroPadButton.R, RetroPadButton.START,
+                ) + dpad
                 SystemId.SNES -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
                     RetroPadButton.L, RetroPadButton.R,
@@ -256,6 +260,12 @@ data class RetroPadMapping(
                     else -> button.label
                 }
                 SystemId.NGP, SystemId.NGPC -> if (button == RetroPadButton.START) "Option" else button.label
+                SystemId.N64 -> when (button) {
+                    RetroPadButton.B -> "A"
+                    RetroPadButton.Y -> "B"
+                    RetroPadButton.L2 -> "Z"
+                    else -> button.label
+                }
                 SystemId.MASTERSYSTEM, SystemId.GAMEGEAR -> when (button) {
                     RetroPadButton.B -> "1"
                     RetroPadButton.A -> "2"
