@@ -6,6 +6,13 @@ D-Pad/joystick físico. Ver [docs/prompt-frontend-emuladores-3ds.md](docs/prompt
 para la especificación completa y [docs/architecture.md](docs/architecture.md) para las decisiones
 de arquitectura.
 
+Desde la 0.3.0 Ginny también **emula por sí mismo** los sistemas clásicos (NES, SNES, Game Boy / Color / Advance,
+Mega Drive, Master System, Game Gear, PC Engine, Neo Geo Pocket, Neo Geo, FinalBurn Neo, MAME y PlayStation) con un
+emulador integrado basado en LibretroDroid: se elige «Ginny (integrado)» como emulador del sistema y los núcleos
+(cores de libretro) se descargan una vez desde Configuración › Cores o al abrir el primer juego. Para el resto de
+sistemas sigue lanzando el emulador externo que elijas. Ver [docs/architecture.md](docs/architecture.md), sección
+«Emulación integrada».
+
 Herramienta complementaria de escritorio (para completar íconos de juegos en la Carpeta de Usuario):
 ver [docs/prompt-asset-manager-nwjs.md](docs/prompt-asset-manager-nwjs.md) — spec/prompt para
 construirla en NW.js, todavía no implementada.
@@ -15,7 +22,8 @@ construirla en NW.js, todavía no implementada.
 - Android Studio (Iguana o más nuevo recomendado) con JDK 17.
 - Android SDK: `compileSdk`/`targetSdk` 34, `minSdk` 29 (Android 10+).
 - Un dispositivo o retroconsola Android con al menos uno de los emuladores soportados instalado
-  (ver tabla más abajo) — la app no emula nada por sí misma.
+  (ver tabla más abajo), salvo en los sistemas que se juegan con el emulador integrado de Ginny, que no necesitan
+  ningún emulador externo.
 
 ## Generar tu propio APK
 
@@ -101,11 +109,11 @@ retroconsola a largo plazo, generá tu propia key de firma una sola vez:
    ```
 
    El APK firmado queda en `app/build/outputs/apk/release/GinnyFrontend-<versionName>.apk` (por
-   ejemplo `GinnyFrontend-0.2.1.apk` — el nombre se arma solo a partir de `versionName`, ver punto
+   ejemplo `GinnyFrontend-0.3.0.apk` — el nombre se arma solo a partir de `versionName`, ver punto
    4). Instalalo con:
 
    ```bash
-   adb install -r app/build/outputs/apk/release/GinnyFrontend-0.2.1.apk
+   adb install -r app/build/outputs/apk/release/GinnyFrontend-0.3.0.apk
    ```
 
    (`-r` reinstala/actualiza si ya tenías una versión anterior instalada, siempre que esté firmada
@@ -117,7 +125,7 @@ retroconsola a largo plazo, generá tu propia key de firma una sola vez:
    ```kotlin
    defaultConfig {
        versionCode = 1
-       versionName = "0.2.1"
+       versionName = "0.3.0"
    }
    ```
 

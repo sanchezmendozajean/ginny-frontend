@@ -1,5 +1,12 @@
 # Plan — Emulación integrada (reemplazo de RetroArch para sistemas de cartucho)
 
+> **Estado (2026-12-19): hecho y fusionado en `main` (`6c93840`), versión 0.3.0.** Las fases 0 a 5 se cerraron y se fue más
+> allá del plan. Lo que cambió respecto a este texto: los cores **ya no van en el APK** (se descargan o se importan, y
+> se actualizan solos de la app); el juego corre en su propio proceso `:emu`; las partidas se espejan en la Carpeta de
+> Usuario y son una lista por fecha (máximo 10) en vez de slots; hay una pantalla Configuración › Controles; y se
+> sumaron Master System, Game Gear, PC Engine (con CD y mando de 6 botones), Neo Geo Pocket, Neo Geo, FBNeo, MAME y PS1. El
+> estado real está en `docs/architecture.md` («Emulación integrada»). Lo que sigue es el plan original, como historial.
+
 > Instructivo para Claude Code. Escrito el 2026-12-10. Léelo completo antes de empezar y trabaja **fase por fase**:
 > al cerrar cada fase, compila (`debug.bat` / `gradlew assembleDebug`), prueba en el dispositivo y espera el visto
 > bueno de Pols antes de seguir con la siguiente.

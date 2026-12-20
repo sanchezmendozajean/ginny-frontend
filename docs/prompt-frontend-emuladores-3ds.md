@@ -105,6 +105,8 @@ Este es el componente más complejo. Debe respetar:
 
 **Lanzamiento de juegos vía Intents — múltiples emuladores según el sistema:**
 
+> **Nota (2026-12):** esta restricción original ya no se cumple del todo: desde la 0.3.0 Ginny incluye un emulador integrado para los sistemas clásicos (ver `docs/plan-emulacion-integrada.md` y `docs/architecture.md`). Para los demás sistemas sigue valiendo.
+
 La app NO ejecuta la emulación por sí misma. Cada sistema tiene asignado un emulador externo (instalado por separado en el dispositivo), y la app le delega la ejecución mediante **Intents explícitos**, con el esquema de intent propio de cada emulador. Debe existir una capa de abstracción tipo "launcher strategy" por sistema, para que agregar/cambiar el emulador de un sistema en el futuro sea sencillo (patrón Strategy o similar, un launcher por sistema/emulador).
 
 Mapeo inicial de sistema → emulador:
