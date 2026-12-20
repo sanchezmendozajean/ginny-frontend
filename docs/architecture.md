@@ -380,7 +380,7 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   PC Engine ofrece el mando de **6 botones**: I = RetroPad A, II = B, III = Y, IV = X, V = L, VI = R, y L2 es «Mode Switch» del core
   (cambia entre 2 y 6 botones durante el juego; ícono `ic_pad_switch`). Los ids salen de las descripciones de entrada de
   Beetle PCE Fast (leídas del `.so`); un juego de 2 botones ignora III a VI.
-  Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, R1, R2, R3, 1, 2, 3 y
+  Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, R1, R2, R3, 1 a 6, el cambio de modo y
   los símbolos ✕ ○ □ △), convertidos a vector con un script de una sola vez; donde no hay ícono (Select, Start, Run, Moneda…)
   se escribe el texto.
 - **Tamaño**: la pantalla del Odin mide unos 470 dp de alto; por eso las filas del menú son de 40 dp y la lista de

@@ -399,6 +399,9 @@ private fun padIconFor(label: String): Int? = when (label) {
     "1" -> R.drawable.ic_pad_n1
     "2" -> R.drawable.ic_pad_n2
     "3" -> R.drawable.ic_pad_n3
+    "4" -> R.drawable.ic_pad_n4
+    "5" -> R.drawable.ic_pad_n5
+    "6" -> R.drawable.ic_pad_n6
     "✕" -> R.drawable.ic_pad_cross
     "○" -> R.drawable.ic_pad_circle
     "□" -> R.drawable.ic_pad_square
