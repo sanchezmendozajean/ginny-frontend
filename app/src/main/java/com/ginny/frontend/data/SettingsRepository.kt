@@ -15,12 +15,20 @@ import com.ginny.frontend.data.model.SystemCatalog
 import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.data.model.favoriteKey
 import com.ginny.frontend.data.model.ButtonLayout
+import com.ginny.frontend.emulation.GameShader
+import com.ginny.frontend.emulation.InternalCore
+import com.ginny.frontend.emulation.InternalCores
+import com.ginny.frontend.emulation.PauseHotkeyPreset
+import com.ginny.frontend.emulation.RetroPadMapping
 import com.ginny.frontend.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "ginny_settings")
+
+/** Prefijo de la clave de los controles del juego de cada sistema (`emulation_retropad_<SISTEMA>`). */
+private const val RETROPAD_KEY_PREFIX = "emulation_retropad_"
 
 /** App-wide user preferences, persisted with Jetpack DataStore. */
 class SettingsRepository(private val context: Context) {
@@ -40,9 +48,14 @@ class SettingsRepository(private val context: Context) {
         val FAVORITE_GAMES = stringSetPreferencesKey("favorite_games")
         val BUTTON_LAYOUT = stringPreferencesKey("button_layout")
         val SWAP_DISPLAYS = booleanPreferencesKey("swap_displays")
+        val EMULATION_HOTKEY = stringPreferencesKey("emulation_pause_hotkey")
+        val GAMES_WITH_PANEL = stringSetPreferencesKey("games_with_side_panel")
 
         fun emulatorFor(systemId: SystemId) = stringPreferencesKey("emulator_${systemId.name}")
         fun coreFor(systemId: SystemId) = stringPreferencesKey("core_${systemId.name}")
+        fun internalCoreFor(systemId: SystemId) = stringPreferencesKey("internal_core_${systemId.name}")
+        fun shaderFor(systemId: SystemId) = stringPreferencesKey("emulation_shader_${systemId.name}")
+        fun retroPadFor(systemId: SystemId) = stringPreferencesKey("$RETROPAD_KEY_PREFIX${systemId.name}")
         fun buttonFor(button: LogicalButton) = intPreferencesKey("button_${button.name}")
         fun packageOverrideFor(systemId: SystemId) = stringPreferencesKey("package_override_${systemId.name}")
         fun romFolderFor(systemId: SystemId) = stringPreferencesKey("rom_folder_${systemId.name}")
@@ -116,13 +129,31 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** Distribución de los botones frontales: solo afecta los íconos de la leyenda. */
-    val buttonLayout: Flow<ButtonLayout> = context.dataStore.data.map { prefs ->
+    val buttonLayout: Flow<ButtonLayout> = context.dataStore.data.map { prefs -> layoutOf(prefs) }
+
+    private fun layoutOf(prefs: androidx.datastore.preferences.core.Preferences): ButtonLayout =
         prefs[Keys.BUTTON_LAYOUT]?.let { name -> runCatching { ButtonLayout.valueOf(name) }.getOrNull() }
             ?: ButtonLayout.YX_BA
-    }
 
+    /**
+     * Cambia la distribución del mando. Los controles del juego que el usuario personalizó se conservan **por posición**
+     * ([RetroPadMapping.rebased]): al pasar de Xbox a Nintendo, el botón de la derecha cambia de letra y la asignación
+     * que tenía sigue en él.
+     */
     suspend fun setButtonLayout(layout: ButtonLayout) {
-        context.dataStore.edit { it[Keys.BUTTON_LAYOUT] = layout.name }
+        context.dataStore.edit { prefs ->
+            val old = layoutOf(prefs)
+            if (old != layout) {
+                prefs.asMap().keys.filter { it.name.startsWith(RETROPAD_KEY_PREFIX) }.forEach { key ->
+                    val typed = stringPreferencesKey(key.name)
+                    val stored = prefs[typed] ?: return@forEach
+                    val system = SystemId.entries.firstOrNull { it.name == key.name.removePrefix(RETROPAD_KEY_PREFIX) }
+                    val encoded = RetroPadMapping.decode(stored, old, system).rebased(layout).encode()
+                    if (encoded.isEmpty()) prefs.remove(typed) else prefs[typed] = encoded
+                }
+            }
+            prefs[Keys.BUTTON_LAYOUT] = layout.name
+        }
     }
 
     /**
@@ -154,6 +185,21 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.FAVORITE_GAMES].orEmpty()
             prefs[Keys.FAVORITE_GAMES] = if (favorite) current + game.favoriteKey() else current - game.favoriteKey()
+        }
+    }
+
+    /**
+     * Juegos que la última vez que se abrió su modal tenían caja o video guardados (clave = [favoriteKey]). Es una
+     * pista local, no se sincroniza: el modal reserva desde el primer cuadro el espacio de la columna de la caja,
+     * porque leer lo guardado (SAF) tarda y, sin la pista, el contenido saltaba al llegar la caja.
+     */
+    val gamesWithPanelKeys: Flow<Set<String>> = context.dataStore.data.map { it[Keys.GAMES_WITH_PANEL].orEmpty() }
+
+    suspend fun setHasPanel(game: GameEntry, hasPanel: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.GAMES_WITH_PANEL].orEmpty()
+            val key = game.favoriteKey()
+            if ((key in current) != hasPanel) prefs[Keys.GAMES_WITH_PANEL] = if (hasPanel) current + key else current - key
         }
     }
 
@@ -237,4 +283,47 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun currentButtonMapping(): ButtonMapping = buttonMapping.first()
+
+    // --- Emulación integrada (ver docs/plan-emulacion-integrada.md) ---
+
+    /** Combinación que pausa el juego integrado. */
+    val emulationHotkey: Flow<PauseHotkeyPreset> = context.dataStore.data.map { prefs ->
+        prefs[Keys.EMULATION_HOTKEY]?.let { name -> runCatching { PauseHotkeyPreset.valueOf(name) }.getOrNull() }
+            ?: PauseHotkeyPreset.NONE
+    }
+
+    suspend fun setEmulationHotkey(preset: PauseHotkeyPreset) {
+        context.dataStore.edit { it[Keys.EMULATION_HOTKEY] = preset.name }
+    }
+
+    /** Core integrado elegido para un sistema; si el guardado ya no existe o no sirve para él, el de por defecto. */
+    fun internalCoreFor(systemId: SystemId): Flow<InternalCore?> = context.dataStore.data.map { prefs ->
+        val stored = prefs[Keys.internalCoreFor(systemId)]?.let(InternalCores::byId)
+        stored?.takeIf { systemId in it.systems } ?: InternalCores.defaultFor(systemId)
+    }
+
+    suspend fun setInternalCoreFor(systemId: SystemId, coreId: String) {
+        context.dataStore.edit { it[Keys.internalCoreFor(systemId)] = coreId }
+    }
+
+    /** Shader elegido para un sistema en el menú de pausa del juego integrado. */
+    fun emulationShaderFor(systemId: SystemId): Flow<GameShader> = context.dataStore.data.map { prefs ->
+        GameShader.byId(prefs[Keys.shaderFor(systemId)])
+    }
+
+    suspend fun setEmulationShaderFor(systemId: SystemId, shader: GameShader) {
+        context.dataStore.edit { it[Keys.shaderFor(systemId)] = shader.id }
+    }
+
+    /** Controles del juego integrado de un sistema (qué tecla física activa cada botón del RetroPad). */
+    fun retroPadMappingFor(systemId: SystemId): Flow<RetroPadMapping> = context.dataStore.data.map { prefs ->
+        RetroPadMapping.decode(prefs[Keys.retroPadFor(systemId)], layoutOf(prefs), systemId)
+    }
+
+    suspend fun setRetroPadMappingFor(systemId: SystemId, mapping: RetroPadMapping) {
+        context.dataStore.edit { prefs ->
+            val encoded = mapping.encode()
+            if (encoded.isEmpty()) prefs.remove(Keys.retroPadFor(systemId)) else prefs[Keys.retroPadFor(systemId)] = encoded
+        }
+    }
 }

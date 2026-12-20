@@ -1,5 +1,6 @@
 package com.ginny.frontend.ui.screens.settings
 
+import com.ginny.frontend.emulation.PauseHotkeyPreset
 import com.ginny.frontend.data.model.ButtonLayout
 import android.content.Context
 import android.content.Intent
@@ -27,11 +28,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** One line of the scan-progress modal: a system that finished scanning and how many games it had. */
-data class ScanProgressEntry(val systemDisplayName: String, val gameCount: Int)
+data class ScanProgressEntry(val systemDisplayName: String, val gameCount: Int, val systemId: SystemId)
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val settings = container.settingsRepository
+    val coreRepository = container.coreRepository
     val musicRepository = container.musicRepository
     val assetRepository = container.assetRepository
     val scrapper = container.scrapperSettingsRepository
@@ -70,7 +72,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 val userUri = settings.userFolderUri.first()
                 val games = container.romRepository.scanAllSystems(romUri?.let(Uri::parse), userUri?.let(Uri::parse), overrides) { definition, systemGames ->
                     if (systemGames.isNotEmpty()) {
-                        _scanProgress.value = _scanProgress.value + ScanProgressEntry(definition.displayName, systemGames.size)
+                        _scanProgress.value = _scanProgress.value + ScanProgressEntry(definition.displayName, systemGames.size, definition.id)
                     }
                 }
                 container.gameIndexRepository.replaceAll(games)
@@ -110,6 +112,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setButtonLayout(layout: ButtonLayout) = viewModelScope.launch {
         settings.setButtonLayout(layout)
         container.configRepository.requestSync()
+    }
+
+    fun setEmulationHotkey(preset: PauseHotkeyPreset) = viewModelScope.launch {
+        settings.setEmulationHotkey(preset)
     }
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch {
@@ -218,6 +224,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setEmulator(systemId: SystemId, emulator: EmulatorTarget) = viewModelScope.launch {
         settings.setEmulatorFor(systemId, emulator)
         container.configRepository.requestSync()
+    }
+
+    fun setInternalCore(systemId: SystemId, coreId: String) = viewModelScope.launch {
+        settings.setInternalCoreFor(systemId, coreId)
     }
 
     fun setCore(systemId: SystemId, coreId: String) = viewModelScope.launch {

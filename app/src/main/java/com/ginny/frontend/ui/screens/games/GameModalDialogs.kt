@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.ginny.frontend.ui.components.settings.GinnyButton
 import com.ginny.frontend.ui.components.settings.GinnyDropdown
 import com.ginny.frontend.ui.components.settings.settingsFocus
@@ -48,7 +50,7 @@ private val DialogPadding = 24.dp
  * (el botón de la derecha) o, con [focusLast] = false, en el primero; A actúa sobre el que tiene el cursor y B cierra.
  */
 @Composable
-private fun DialogCard(
+internal fun DialogCard(
     onDismiss: () -> Unit,
     contentWidth: Dp,
     focusLast: Boolean = true,
@@ -69,7 +71,7 @@ private fun DialogCard(
 }
 
 @Composable
-private fun DialogTitle(text: String) {
+internal fun DialogTitle(text: String) {
     Text(text, fontFamily = GinnyFont, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = GinnyThemes.current.ink)
 }
 
@@ -124,6 +126,118 @@ fun ConfirmDeleteDialog(gameName: String, onCancel: () -> Unit, onConfirm: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
             GinnyButton("Cancelar", onClick = onCancel)
             DangerButton("Eliminar", onClick = onConfirm)
+        }
+    }
+}
+
+/**
+ * Falta el core integrado que necesita el juego (los cores no vienen en el APK). Ofrece descargarlo ahora: [download]
+ * devuelve null si quedó instalado o el motivo del fallo; si quedó instalado se llama a [onInstalled] (que abre el juego).
+ */
+@Composable
+fun DownloadCoreDialog(
+    core: com.ginny.frontend.emulation.InternalCore,
+    download: suspend () -> String?,
+    onCancel: () -> Unit,
+    onInstalled: () -> Unit,
+) {
+    val palette = GinnyThemes.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    DialogCard(onDismiss = { if (!busy) onCancel() }, contentWidth = 420.dp, focusLast = true) {
+        DialogTitle("Falta el core")
+        Text(
+            text = "Para jugar este sistema, Ginny necesita el core ${core.displayName} (unos ${core.approxSizeMb} MB). " +
+                "Se descarga una sola vez del buildbot oficial de libretro y queda guardado en el dispositivo. " +
+                "También puedes importarlo en Configuración > Cores.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.muted,
+        )
+        error?.let {
+            Text(text = it, fontFamily = GinnyFont, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = DeleteRed)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Cancelar", enabled = !busy, onClick = onCancel)
+            GinnyButton(
+                text = when {
+                    busy -> "Descargando..."
+                    error != null -> "Reintentar"
+                    else -> "Descargar y jugar"
+                },
+                primary = true,
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    error = null
+                    scope.launch {
+                        val failure = download()
+                        busy = false
+                        if (failure == null) onInstalled() else error = failure
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** El emulador elegido para el sistema no está instalado y el sistema se puede jugar con Ginny (integrado). */
+@Composable
+fun SwitchToIntegratedDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val palette = GinnyThemes.current
+    DialogCard(onDismiss = onCancel, contentWidth = 392.dp, focusLast = true) {
+        DialogTitle("Emulador no instalado")
+        Text(
+            text = "El emulador elegido para este sistema no está instalado. ¿Quieres usar Ginny (integrado) para este sistema? " +
+                "Puedes cambiarlo después en Configuración > Sistemas.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Cancelar", onClick = onCancel)
+            GinnyButton("Usar Ginny y jugar", primary = true, onClick = onConfirm)
+        }
+    }
+}
+
+/** Los juegos de CD y arcade se leen por su ruta real: hace falta el permiso «Acceso a todos los archivos». */
+@Composable
+fun AllFilesAccessDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val palette = GinnyThemes.current
+    DialogCard(onDismiss = onCancel, contentWidth = 420.dp, focusLast = true) {
+        DialogTitle("Permiso para leer tus juegos")
+        Text(
+            text = "Este juego (de CD o arcade) usa varios archivos grandes o necesita los archivos de su carpeta, como la " +
+                "BIOS. Para leerlos sin copiarlos, Ginny necesita el permiso «Acceso a todos los archivos». Se concede una " +
+                "vez en los ajustes de Android; vuelve aquí y pulsa Jugar.",
+            fontFamily = GinnyFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.muted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            GinnyButton("Ahora no", onClick = onCancel)
+            GinnyButton("Abrir ajustes", primary = true, onClick = onConfirm)
+        }
+    }
+}
+
+/** Abre la pantalla de Android donde se concede «Acceso a todos los archivos» a Ginny (o la lista general si no existe). */
+fun openAllFilesAccessSettings(context: android.content.Context) {
+    val direct = android.content.Intent(
+        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+        android.net.Uri.parse("package:${context.packageName}"),
+    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(direct) }.onFailure {
+        runCatching {
+            context.startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
         }
     }
 }

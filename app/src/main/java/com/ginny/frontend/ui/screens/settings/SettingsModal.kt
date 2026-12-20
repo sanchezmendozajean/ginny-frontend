@@ -59,6 +59,17 @@ val SettingsModalMargin = 36.dp
 val SettingsModalCornerRadius = 28.dp
 
 /**
+ * Dónde una sección de Configuración abre un diálogo propio encima de todo el modal (ej. el resultado de importar
+ * cores). [show] lo muestra y [hide] lo quita; el diálogo dibuja su propia cortina y maneja el mando.
+ */
+class SettingsOverlayHost internal constructor(private val state: androidx.compose.runtime.MutableState<(@Composable () -> Unit)?>) {
+    fun show(content: @Composable () -> Unit) { state.value = content }
+    fun hide() { state.value = null }
+}
+
+val LocalSettingsOverlay = androidx.compose.runtime.staticCompositionLocalOf<SettingsOverlayHost?> { null }
+
+/**
  * Modal de Configuración: una cortina oscura sobre toda la pantalla y, encima, el contenido (por
  * ahora una fila vacía que ocupa la pantalla con un margen de [SettingsModalMargin]).
  *
@@ -80,6 +91,8 @@ fun SettingsModal(
     onRequestSaveCredentials: () -> Unit = {},
     /** El sistema abierto o seleccionado, para "Escanear el sistema X" en Carpetas; null si no hay. */
     contextSystem: SystemId? = null,
+    /** Sección con la que se abre; null = Interfaz. */
+    initialSection: SettingsSection? = null,
 ) {
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         val palette = GinnyThemes.current
@@ -92,8 +105,13 @@ fun SettingsModal(
             factory = viewModelFactory { initializer { SettingsViewModel(container) } },
         )
 
-        // Sección elegida. Se reinicia en Interfaz cada vez que se abre el modal.
-        var section by remember { mutableStateOf(SettingsSection.Interfaz) }
+        // Diálogo abierto por una sección (null = ninguno): se dibuja al final, encima de todo.
+        val overlayState = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+        val overlayHost = remember { SettingsOverlayHost(overlayState) }
+        val overlay = overlayState.value
+
+        // Sección elegida. Se reinicia en Interfaz (o en [initialSection]) cada vez que se abre el modal.
+        var section by remember { mutableStateOf(initialSection ?: SettingsSection.Interfaz) }
 
         // Foco por cruceta: en la lista de secciones (nav.active = false) o en las opciones de la sección.
         val density = LocalDensity.current
@@ -103,7 +121,7 @@ fun SettingsModal(
                 scope = scope,
                 rowTolerancePx = with(density) { 10.dp.toPx() },
                 edgeMarginPx = with(density) { (SettingsFadeHeight + 8.dp).toPx() },
-            )
+            ).also { it.selectSection(section.ordinal) } // la barra lateral empieza sobre la sección inicial
         }
         nav.buttonMapping = buttonMapping
         nav.sound = sound
@@ -123,7 +141,7 @@ fun SettingsModal(
         // Mientras está abierto, el modal se queda con el foco: así la cruceta no mueve el cursor
         // de la grilla que está detrás.
         val focusRequester = remember { FocusRequester() }
-        LaunchedEffect(nestedModalOpen) { if (!nestedModalOpen) focusRequester.requestFocus() }
+        LaunchedEffect(nestedModalOpen, overlay != null) { if (!nestedModalOpen && overlay == null) focusRequester.requestFocus() }
         // Los controles que abren otra ventana (menú desplegable) o toman el foco (campo de texto) lo devuelven aquí.
         nav.reclaimFocus = { runCatching { focusRequester.requestFocus() } }
 
@@ -175,7 +193,7 @@ fun SettingsModal(
                 },
         ) {
             val shape = RoundedCornerShape(SettingsModalCornerRadius)
-            CompositionLocalProvider(LocalSettingsNav provides nav) {
+            CompositionLocalProvider(LocalSettingsNav provides nav, LocalSettingsOverlay provides overlayHost) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -210,6 +228,8 @@ fun SettingsModal(
                             when (section) {
                                 SettingsSection.Interfaz -> InterfazOptions(viewModel)
                                 SettingsSection.Carpetas -> CarpetasOptions(viewModel, contextSystem)
+                                SettingsSection.Controles -> ControlesOptions(viewModel)
+                                SettingsSection.Cores -> CoresOptions(viewModel)
                                 SettingsSection.Scrapper -> ScrapperOptions(viewModel, onOpenScrapLaunch, onOpenScrapProgress, onRequestSaveCredentials)
                                 SettingsSection.Creditos -> CreditosOptions()
                                 SettingsSection.Sistemas -> Unit // tiene su propio diseño (arriba)
@@ -227,6 +247,7 @@ fun SettingsModal(
                     .padding(SettingsModalMargin)
                     .clip(shape),
             )
+            overlay?.invoke()
             }
         }
     }

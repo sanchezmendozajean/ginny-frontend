@@ -48,6 +48,10 @@ private const val BoxWidthFraction = 0.38f
 internal fun shouldShowSideBox(assets: GameAssets?, contentWidth: Dp): Boolean =
     (assets?.hasBox == true || assets?.video != null) && contentWidth >= SideBySideMinWidth
 
+/** Igual que [shouldShowSideBox], pero antes de leer lo guardado: [expectPanel] es la pista de la vez anterior. */
+internal fun shouldReserveSideBox(expectPanel: Boolean, contentWidth: Dp): Boolean =
+    expectPanel && contentWidth >= SideBySideMinWidth
+
 /** Ancho de la columna de la caja, a partir del ancho útil de la tarjeta. */
 internal fun sideBoxWidth(contentWidth: Dp): Dp = contentWidth * BoxWidthFraction
 

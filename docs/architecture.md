@@ -1,5 +1,11 @@
 # Arquitectura — Ginny Frontend
 
+> **Nota (2026-12-10):** el proyecto Android cambió de licencia, de **MIT a GPL-3.0**, para ser compatible con
+> LibretroDroid (GPL-3.0) y con los cores de libretro de la emulación integrada (ver
+> [plan-emulacion-integrada.md](plan-emulacion-integrada.md)). `LICENSE` contiene el texto de la GPL-3.0; los textos
+> de LibretroDroid y de cada core que Ginny puede instalar están en `licenses/` y en Configuración → Créditos. El
+> repositorio desktop y Ginny Assets Manager no cambian de licencia.
+
 > **Nota (2026-10-13):** `ginny.cfg` ya no guarda la carpeta de ROMs, las carpetas de ROMs por sistema ni `lastScanAt`
 > (son de cada dispositivo; ver `DEVICE_LOCAL_KEYS` en `GinnyConfigRepository`). Sí guarda `themeMode` y `favorites`, y
 > conserva las claves desconocidas al reescribirse.
@@ -54,6 +60,8 @@ app/src/main/java/com/ginny/frontend/
 │   └── ButtonMapping.kt       # Mapeo lógico -> keycode físico remapeable
 ├── launch/                   # Patrón Strategy: un LauncherStrategy por emulador (RetroArch, Dolphin, melonDS,
 │                              # genérico por ACTION_VIEW) + GameLauncher (caso de uso)
+├── emulation/                # Emulación integrada (LibretroDroid, GPL-3.0): EmulationActivity, catálogo de cores
+│                              # integrados (InternalCore), RomLoader. Ver «Emulación integrada» más abajo
 ├── audio/SoundManager.kt     # SoundPool (foco / activar / volver) + MediaPlayer en loop (música de fondo)
 ├── system/BatteryObserver.kt # Heurística de batería no confiable (ver sección abajo)
 ├── util/SafUtils.kt
@@ -177,6 +185,217 @@ Patrón Strategy (`LauncherStrategy`), una implementación por emulador:
 - **Emulador no instalado**: cuando `LaunchResult.EmulatorNotInstalled` llega hasta `GamesScreen`, el modal del juego lo
   avisa y deja elegir otro emulador / core / package para ese sistema sin salir de la pantalla (los mismos controles de
   «Gestión de juegos»); `GamesViewModel` expone `settingsRepository` / `assetRepository` directamente.
+
+## Emulación integrada (agregada 2026-12-10, plan en [plan-emulacion-integrada.md](plan-emulacion-integrada.md))
+
+> Estado: **fase 5** (instalar y jugar). Ginny (integrado) es el emulador por defecto de NES, SNES, GB, GBC, GBA y
+> Genesis; quien ya había elegido otro lo conserva (`emulatorFor` lee primero lo guardado). Si el emulador elegido es
+> RetroArch y no está instalado, el modal del juego ofrece «Usar Ginny y jugar» (`GameDialog.SwitchToIntegrated`,
+> `GamesViewModel.switchEmulatorAndLaunch`), que lo guarda para ese sistema y abre el juego. Créditos y `licenses/`
+> cubren LibretroDroid y los 5 cores.
+>
+> **Master System y Game Gear** (2026-12-12): los juega el mismo core Genesis Plus GX; solo se añadieron al catálogo
+> (`GINNY` primero y por defecto) y a `InternalCores`. «Definir botones» muestra 1 y 2 (B y A del RetroPad) y Start.
+>
+> **PC Engine y Neo Geo Pocket / Color** (2026-12-12): cores Beetle PCE Fast y Beetle NeoPop (descargables, ~0,4 y ~0,2 MB;
+> sus `.so` existen en el buildbot arm64). `GINNY` primero y por defecto; «Definir botones»: PC Engine I y II (A y B del
+> RetroPad) + Select y Run; Neo Geo Pocket A, B y Option. **Juegos de CD** (`.cue`, `.ccd`, `.chd`, `.m3u`;
+> `InternalCores.cdRomExtensions`): no se cargan en memoria ni se copian a caché. El core los lee por su **ruta real**
+> (`SafUtils.realPathOrNull(romUri)` → `gameFilePath`), lo que exige el permiso `MANAGE_EXTERNAL_STORAGE` («Acceso a todos
+> los archivos»). `GameLauncher` devuelve `LaunchResult.NeedsAllFilesAccess` si falta y `GameModal` muestra
+> `AllFilesAccessDialog` («Abrir ajustes»); `EmulationActivity` lo revalida y falla con mensaje si la ruta no se puede
+> leer. La **BIOS** (PC Engine CD: `syscard3.pce`) se toma de `BIOS/` en la Carpeta de Usuario (`UserSaveSync.pullBios`)
+> hacia el directorio de sistema del core, y `InternalCores.missingCdBios` avisa si falta. Se descartó el sistema de
+> archivos virtual de LibretroDroid (`gameVirtualFiles`): su VFS es v2 y no ofrece `stat`, que muchos cores usan para
+> comprobar que existe cada pista. Solo PC Engine CD por ahora; PS1 y otros usarán el mismo camino.
+>
+>
+> **PlayStation** (2026-12-13): core `pcsx_rearmed` (PCSX ReARMed, ~0,5 MB; existe para arm64 en el buildbot), `GINNY`
+> primero y por defecto. Siempre por ruta real (`InternalCores.needsRealPath`, con «Acceso a todos los archivos»), en
+> cualquier formato (`.cue`, `.chd`, `.iso`, `.pbp`, `.m3u`). BIOS opcional (sin ella emula la suya); si está en `BIOS/` de
+> la Carpeta de Usuario se copia al directorio de sistema (`scph5501.bin`, `scph5500.bin`, `scph5502.bin`, `scph7001.bin`,
+> `scph1001.bin`, `scph101.bin`, `psxonpsp660.bin`; nombres sacados del `.so`). «Definir botones»: B, A, Y, X (Cruz,
+> Círculo, Cuadrado, Triángulo), L, R, L2, R2, Select y Start. Los sticks analógicos van al core sin reasignarse.
+>
+> **Arcade: Neo Geo, FinalBurn Neo y MAME** (2026-12-13): cores `fbneo` (Neo Geo y FBNeo, ~18 MB) y `mame2010` (MAME, ~17 MB),
+> con `GINNY` primero y por defecto. Usan el mismo camino que los CD (`InternalCores.needsRealPath`): el ROM es un `.zip`
+> que depende del romset padre y de la BIOS (`neogeo.zip`) en **su misma carpeta**, así que el core recibe la ruta real
+> en vez de una copia en caché, y hace falta «Acceso a todos los archivos». «Definir botones»: B, A, Y, X, L, R, Select
+> (monedas) y Start. El romset debe coincidir con la versión del core (FBNeo nightly; MAME 2010 ≈ 0.139).
+
+> **Proceso separado para el juego** (2026-12-12): `EmulationActivity` corre en `android:process=":emu"`. Si un core
+> nativo se cae, cae ese proceso y Ginny sigue viva (al volver, `MainActivity.onResume` ve la marca del core roto y
+> pregunta «¿Quitarlo?»). Consecuencias de diseño:
+> - **Sin `AppContainer` en `:emu`:** `GinnyApplication` solo lo crea en el proceso principal (arrancaría la sincronización
+>   de `ginny.cfg` con un DataStore desactualizado). El juego usa `EmulationEnv` (ajustes, música, cores, marca de arranque).
+> - **DataStore: un solo proceso escribe.** `:emu` solo lee; el shader y los controles que el juego guarda van por
+>   `EmulationPrefsBridge` (broadcast explícito, no exportado) a `EmulationPrefsReceiver`, que escribe en el proceso principal.
+> - **`CoreLaunchGuard` es un archivo** (`filesDir/core_launch_guard.txt`, con fsync): SharedPreferences no se comparte bien
+>   entre procesos.
+> - **Fin del juego:** `EmulationProcess.retire` espera (hasta 10 s) a que terminen las copias a la Carpeta de Usuario
+>   (`UserSaveSync.flush`) y mata el proceso `:emu`, salvo que ya se haya abierto otro juego en él. Cada partida empieza con
+>   el estado nativo del core limpio.
+>
+> **Scroll en Configuración:** `SettingsNavigation.ensureVisible` ya no salta a los extremos (arriba del todo / abajo
+> del todo) si con eso el control enfocado queda fuera de pantalla (pasaba con «Descargar cores», bajo la lista).
+>
+> **Cores fuera del APK** (2026-12-12): los `.so` ya no van en `jniLibs` (el APK pesa ~22 MB menos y los cores se
+> actualizan a otro ritmo que la app). Se instalan en `filesDir/cores/` por descarga o importación. Al pulsar Jugar con
+> un core que falta, `GameLauncher` devuelve `LaunchResult.CoreMissing` y el modal del juego ofrece «Descargar y jugar»
+> (`DownloadCoreDialog`, `CoreRepository.installFromBuildbot`). El primer juego de cada sistema exige internet o importar
+> el core. Además, al terminar el escaneo de la bienvenida
+> (`WelcomeScreen`, fase `Cores`), si la biblioteca tiene sistemas que se juegan con Ginny (integrado) y faltan sus cores,
+> se ofrece «Descargar ahora» (los baja uno a uno, con reintento si fallan) o «Más tarde»; si no falta ninguno, el paso
+> se omite. `ScanProgressEntry` guarda ahora el `systemId` para saber qué cores necesita la biblioteca.
+
+Ginny puede emular por sí misma con cores de libretro que se descargan o se importan (no vienen en el APK). Es una opción más por sistema
+(`EmulatorTarget.GINNY`, «Ginny (integrado)»); RetroArch y el resto de emuladores externos no cambian. El emulador por
+defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para probarlo hay que elegir «Ginny
+(integrado)» en Configuración → Sistemas.
+
+- **Dependencia**: LibretroDroid `0.14.0` desde JitPack (`maven("https://jitpack.io")` limitado a su grupo en
+  `settings.gradle.kts`). Se verificó contra el código fuente de la 0.14.0: `GLRetroView(context, GLRetroViewData)`,
+  `GLRetroViewData.{coreFilePath, gameFilePath, systemDirectory, savesDirectory, saveRAMState, shader}`,
+  `sendKeyEvent` / `sendMotionEvent`, `serializeState` / `unserializeState`, `serializeSRAM` / `unserializeSRAM`,
+  `ShaderConfig.{Default, CRT, LCD, Sharp}`. La rama `master` de LibretroDroid ya cambió a otra API
+  (`LibretroDroidSession`), pero aún no está publicada: **no actualizar la dependencia sin revisar el código**.
+- **Cores**: `.so` de arm64-v8a del buildbot de libretro, instalados en `filesDir/cores/` (no en el APK): mGBA (GBA, y
+  también GB/GBC), FCEUmm (NES), Snes9x (SNES), Gambatte (GB, GBC) y Genesis Plus GX (Genesis, Master System y Game
+  Gear). `dlopen` desde `filesDir/cores/` funciona con `targetSdk 34` (probado en el Odin 2 Portal). `ndk.abiFilters = arm64-v8a`: el APK ya no incluye
+  otras ABI (no instala en emuladores x86 de Android Studio). Catálogo en `emulation/InternalCore.kt`.
+- **Lanzamiento**: `InternalLauncher` (siempre «instalado», sin `storeUrl`) arma un `Intent` explícito a
+  `EmulationActivity` con la URI del ROM como `data` y extras (sistema, core, nombre del archivo); `GameLauncher`
+  resuelve el core integrado (por ahora el primero del catálogo que soporta el sistema).
+- **ROM**: `RomLoader` lee la URI SAF con `contentResolver.openInputStream`. Un `.zip` se descomprime en memoria y se
+  usa su primer archivo con extensión de ROM. Tope de 128 MB. `EmulationActivity` lo escribe en `cacheDir/rom/<nombre>`
+  y se lo pasa al core **por ruta** (`gameFilePath`), no como bytes: FCEUmm declara `need_fullpath` y con
+  `gameFileBytes` LibretroDroid le da `data = null` y el core rechaza el juego («El core falló (código 1)» =
+  `ERROR_LOAD_GAME`). Por ruta funcionan los cores de ambos tipos (si no hace falta la ruta, LibretroDroid lee el archivo).
+  Se conserva el nombre y la extensión originales y la carpeta se borra al cerrar el juego.
+- **Espejo en la Carpeta de Usuario** (`UserSaveSync`): la copia de trabajo sigue siendo local, y las partidas se
+  duplican en `<Carpeta de Usuario>/Saves/<sistema>/<juego>.srm` y `.../States/<sistema>/<juego>/<id>.*` (para
+  Syncthing y copias). Al abrir un juego, `pull` trae a local lo que en la Carpeta de Usuario sea más nuevo (tolerancia
+  2 s) o falte; tras guardar la SRAM o una partida, `push` copia en segundo plano, en orden y a nivel de proceso (sobrevive
+  al cierre de la Activity). Tras el `pull`, `pushNewer` sube lo local que falte en la carpeta o sea más nuevo (partidas
+  anteriores al espejo). Sin Carpeta de Usuario o con error, el juego sigue solo en local.
+- **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
+  `saveRAMState` al iniciar y se escribe (archivo temporal + renombrado) en `onPause`, **antes** de `super.onPause()`:
+  con la vista ya pausada, el hilo de emulación no atiende `serializeSRAM` y la llamada se bloquearía. Solo se guarda
+  si el core llegó a dibujar un frame. BIOS opcionales: `getExternalFilesDir/bios/`.
+- **Entrada** (mapeo fijo, la fase 3 lo hará configurable): `dispatchKeyEvent`/`dispatchGenericMotionEvent` de la
+  Activity reenvían el gamepad al core, con A/B y X/Y intercambiados (layout RetroPad). Con el menú abierto no llega
+  nada al core: las teclas se traducen con el `ButtonMapping` de Ginny y navegan el menú.
+- **Música de fondo**: se pausa sola porque `MainActivity.onPause` ya llama a `pauseMusic()` al quedar detrás de
+  `EmulationActivity`, y se reanuda en su `onResume`. La Activity crea su propio `SoundManager(withMusic = false)`
+  solo para los efectos del menú (`playOpenModalSound`, `playFocusSound`, `playActivateSound`, `playBackSound`).
+
+### Cores: selección, importación y core roto (fase 4)
+
+- **Catálogo** (`emulation/InternalCore.kt`): id, nombre, `soFileName` y sistemas de cada core; `InternalCores.defaultFor`
+  da el de por defecto (NES FCEUmm, SNES Snes9x, GB/GBC Gambatte, GBA mGBA, Genesis, Master System y Game Gear con Genesis Plus GX).
+  `EmulatorTarget.GINNY` está en `availableEmulators` de NES, SNES, GB, GBC, GBA y Genesis, **sin ser el predeterminado**
+  (eso es la fase 5). El core elegido por sistema se guarda en DataStore (`internal_core_<SISTEMA>`,
+  `SettingsRepository.internalCoreFor`) y `GameLauncher` lo pasa en `LaunchRequest.internalCoreId`. En Configuración →
+  Sistemas, con «Ginny (integrado)» elegido, aparece el selector de core (solo si el sistema tiene más de uno: GB y GBC
+  pueden usar Gambatte o mGBA).
+- **`CoreRepository`**: `resolve(core)` devuelve el `.so` instalado (`filesDir/cores/<soFileName>`); `isInstalled` dice si
+  existe. `scan(carpeta)` (SAF, sin recursión) acepta archivos cuyo nombre coincide con un
+  `soFileName` o `<soFileName>.zip` (se descomprime en memoria), valida que sea ELF de 64 bits con `e_machine == 0xB7`
+  (AArch64) y deja los válidos en `cacheDir/cores-import/`; lo demás se lista como «ignorado» con el motivo.
+  `import(...)` **copia** (a un `.tmp` y renombra) a la carpeta privada: Android no deja `dlopen` desde el
+  almacenamiento compartido ni desde SAF. Metadatos en `filesDir/cores/cores.json` (archivo de origen, fecha, tamaño,
+  SHA-256). `remove` borra el core instalado.
+- **Configuración → Cores** (`CoresOptions`): cada core muestra «Instalado el <fecha y hora> · SHA … · origen» con
+  «Quitar», o «No instalado» con «Descargar» (un core), más «Descargar cores» (todos), «Exportar» e «Importar cores desde carpeta...» con el resultado («Encontrados: … ; Ignorados: N») y
+  confirmación antes de copiar: el resultado sale en un **diálogo** (`CoreScanDialog`: cores encontrados, ignorados y
+  «Cancelar» / «Importar N»; B cancela), no en un bloque al final de la lista. `SettingsModal` ofrece
+  `LocalSettingsOverlay` (`SettingsOverlayHost.show/hide`) para que una sección abra un diálogo propio encima de todo.
+  Cada core presente en el sistema lleva un check (`ic_check`; `CoreRepository.isInstalled`).
+  - **Descargar cores**: `CoreRepository.download` baja por HTTPS (`ScrapHttp.client`) el `.so.zip` de cada core del
+    buildbot de libretro (`…/nightly/android/latest/arm64-v8a/`), lo valida como ELF arm64 y lo deja en la caché: pasa
+    por el mismo «Resultado → ¿Importar?» que la importación, así nada cambia sin confirmar. Son compilaciones
+    nocturnas sin versión fija.
+  - **Exportar cores**: `CoreRepository.export` escribe en la carpeta elegida un `ginny-cores-<fecha>.zip` con los `.so`
+    instalados. `scan` también acepta un `.zip` con varios cores, así que lo exportado
+    se puede importar de vuelta.
+  - Los textos de botones usan «...» (tres puntos): el «…» de M PLUS Rounded queda centrado en vertical, no sobre la base.
+- **Core roto** (`CoreLaunchGuard`): al abrir un juego se anota «arrancando con X» en
+  `SharedPreferences` (con `commit()`, síncrono: si el core mata el proceso, DataStore no llegaría a escribir) y se borra
+  con el primer frame o al salir sin error del core. `MainActivity.onResume` mira si quedó la marca y muestra
+  `CoreFailureModal` («¿Quitarlo?»; A quita el core, que se vuelve a descargar al jugar; B lo conserva).
+- **Save states y cores**: cada estado guarda el SHA-256 del core que lo creó; cargarlo con otro core pide confirmar.
+
+### Menú de pausa (fase 2)
+
+- **Cómo se abre**: con el botón Atrás del sistema o con el botón Mode (si el mando lo envía). **No hay combinación de
+  botones por defecto** (decisión de Pols, 2026-12-12): Select + Start y otras combinaciones solo existen si el usuario
+  las elige en Configuración → Interfaz → Emulación integrada (`PauseHotkeyPreset`, valor `emulationHotkey` en
+  `SettingsRepository`; se aplica al abrir el siguiente juego). Con una combinación elegida, la tecla que la completa no
+  se envía al core; las anteriores sí se enviaron y se «sueltan» al pausar (`releaseInputs`), igual que cualquier otro
+  botón pulsado.
+- **Navegación del menú**: las teclas DPAD y también la cruceta (hat) / stick izquierdo (`navigateMenuWithAxes`): el
+  Activity consume los eventos de movimiento, así que el sistema no los convierte solo en teclas.
+- **Cómo se pausa** (LibretroDroid 0.14.0 no tiene un `pause()` público en `GLRetroView`; su pausa va atada al ciclo de
+  vida): `frameSpeed = 0` + `audioEnabled = false`. El hilo GL sigue vivo y en cada frame ejecuta 0 veces
+  `retro_run()` y repinta el último frame; por eso `serializeState()` y la captura funcionan durante la pausa. Se
+  reanuda con `frameSpeed = 1` y el audio encendido, **después** de que termine el fundido de salida.
+- **Animación** (`PauseAnimation`, todas las constantes juntas): al pausar, el negro sube a `PAUSE_DIM_ALPHA = 0.82` en
+  200 ms y el menú aparece con fade de 150 ms cuando el fundido va por la mitad; al continuar, el menú sale en 100 ms,
+  el juego se aclara en 150 ms y entonces se reanuda. La capa es de Compose sobre la `GLRetroView` (el blur en vivo no
+  funciona sobre OpenGL).
+- **Estado**: `EmulationViewModel` es una máquina de estados pura (`PauseScreen`: Main, Load, SavePick, Exit) que recibe
+  botones lógicos de Ginny y pide al juego, vía `EmulationViewModel.Actions`, guardar / cargar / salir. La UI
+  (`emulation/ui/`: `PauseOverlay`, `LoadStateModal`, `ExitGameModal`) solo dibuja ese estado. No usa el cursor
+  `SettingsNav` de Configuración ni `GinnyButton`/`GinnyMenu` (dependen de la jerarquía de `GinnyApp`): copia su estilo
+  (tarjeta blanca al 90 %, fila resaltada con el acento al 15 %, píldoras).
+- **Partidas guardadas** (`SaveStateRepository`, `SavedGame`): ya no hay slots. `getExternalFilesDir/states/<sistema>/<juego>/`
+  con `<id>.state` (`serializeState()`), `<id>.png` (miniatura capturada con `PixelCopy` en el instante exacto de la pausa,
+  a la mitad de resolución) y `<id>.json` (fecha, core y SHA-256 del core); el `id` es el instante del guardado en ms.
+  «Guardar» (y «Sí» al salir) **añade siempre una partida nueva**, con un máximo de 10 (`MAX_SAVES`): al pasarse se borra la
+  más antigua, también de la Carpeta de Usuario (`UserSaveSync.deleteStateSlot`). «Cargar» muestra una cuadrícula de 5
+  columnas, de la más reciente a la más antigua, con miniatura y fecha «19/12/2026 19:37» (`SaveDates`). Los archivos de
+  la versión anterior (`auto`, `1`..`6`) se leen como una partida más. Cargar una de otro SHA de core pide confirmar con
+  una segunda pulsación de A.
+- **Shaders** (`ShaderPicker`, `GameShader`): Ninguno, CRT, LCD, Nítido y los tres suavizados CUT de LibretroDroid
+  (`ShaderConfig`). Vista previa en vivo: al mover el cursor se asigna `GLRetroView.shader` y el negro del menú baja a
+  `PREVIEW_DIM_ALPHA` (0.15) mientras esa pantalla está abierta, con el panel a un lado. A confirma y guarda por sistema
+  (`SettingsRepository.emulationShaderFor`); B restaura el anterior. Se aplica al iniciar el juego
+  (`GLRetroViewData.shader`).
+- **Definir botones** (`ButtonMappingScreen`, `RetroPadMapping`): mapeo de los **controles del juego**, separado de
+  `ButtonMapping` (navegación de Ginny). `RetroPadButton` = botón del RetroPad + su keycode para LibretroDroid + la tecla
+  física por defecto, asignada por **posición** (botón derecho de Android `BUTTON_B` → RetroPad A, etc.).
+  `RetroPadMapping.buttonsFor(sistema)` lista los botones que tiene el mando original. Elegir un botón → «Presiona un
+  botón… 5» (cuenta regresiva); lo siguiente que se pulse se asigna (si ya lo usaba otro botón, intercambian). Las
+  teclas de la hotkey configurada piden confirmar pulsándolas otra vez. Se guarda por sistema en DataStore
+  (`emulation_retropad_<SISTEMA>`, solo lo que difiere del valor por defecto); «Restablecer» lo borra. Atrás del sistema
+  cancela una asignación en curso. Sticks analógicos: siguen yendo al core por `sendMotionEvent`, sin mapeo.
+- **Configuración > Controles** (`ControlesOptions`, `PhysicalControl`): la misma asignación, pero desde el dibujo del mando
+  (`arte/controles.svg`, 510 × 306,5 unidades). Se elige un sistema del emulador integrado; los controles que activan un
+  botón de ese sistema se pintan de blanco con su nombre (`RetroPadMapping.nativeLabel`: ✕○□△ en PS1, 1/2 en PC Engine y Master System,
+  «Moneda» en arcade…) y los demás quedan negros. Tocar un control (o A con el cursor) abre, encima de toda la
+  Configuración (`LocalSettingsOverlay`), la lista de botones del sistema; el elegido queda asignado a ese control sin
+  quitárselo al que ya lo tenía (un botón puede tener varios controles; un control, un solo botón; «Ninguno» lo deja libre). `PhysicalControl` es la **posición** física (cuatro frontales, L1/R1/L2/R2, Select, Start,
+  cruceta —flechas con el ícono `ic_play` girado—, L3/R3); `keyCode(layout)` la traduce al keycode de Android según la distribución. `RetroPadMapping` guarda solo los cambios, tecla → botón
+  (`97=A,96=NONE`; sigue leyendo el formato antiguo `BOTÓN=tecla`), y los valores por defecto ahora son **posicionales según la
+  distribución** (Nintendo o Xbox, la misma de Interfaz). Al cambiar la distribución, `SettingsRepository.setButtonLayout`
+  reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
+  L3 y R3 son botones del RetroPad nuevos (PS1).
+  **Distribución de fábrica por sistema** (`RetroPadMapping.factoryChanges`, por posición, vale en Xbox y Nintendo): NES, Game Boy,
+  Game Boy Color y GBA llevan A abajo y B a la izquierda, con el control de la derecha libre. SNES: lo mismo girado
+  (A abajo, B izquierda, Y arriba, X derecha). «Restablecer» vuelve a ella; el
+  resto de sistemas sigue con la posición del mando original. Lo guardado por el usuario son solo los cambios sobre esa base.
+  PC Engine ofrece el mando de **6 botones**: I = RetroPad A, II = B, III = Y, IV = X, V = L, VI = R, y L2 es «Mode Switch» del core
+  (cambia entre 2 y 6 botones durante el juego; ícono `ic_pad_switch`). Los ids salen de las descripciones de entrada de
+  Beetle PCE Fast (leídas del `.so`); un juego de 2 botones ignora III a VI.
+  Los nombres se dibujan con los íconos de `arte/Iconos del sistema` (`ic_pad_*`: A, B, C, D, X, Y, Z, L1, L2, L3, R1, R2, R3, 1 a 6, el cambio de modo y
+  los símbolos ✕ ○ □ △), convertidos a vector con un script de una sola vez; donde no hay ícono (Select, Start, Run, Moneda…)
+  se escribe el texto.
+- **Tamaño**: la pantalla del Odin mide unos 470 dp de alto; por eso las filas del menú son de 40 dp y la lista de
+  «Definir botones» (hasta 14 filas) se desplaza siguiendo el cursor.
+- **Salir**: «¿Guardar el estado antes de salir?» Sí (guarda `auto` y sale), No, Cancelar. La SRAM del juego siempre se
+  guarda (en `onPause`). Si la app pasa a segundo plano con el juego en marcha, al volver se muestra el menú.
+- **Mismo proceso**: la Activity corre en el proceso de Ginny; si un core se cae, se cae la app. Mover
+  `EmulationActivity` a un proceso propio (`android:process`) está pendiente de decidir (ver el resumen de la fase 1).
 
 ## Gestión de juegos (modal del juego)
 

@@ -5,6 +5,9 @@
          sirve para respetar "Solo con Wi-Fi" (ScrapNetwork). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Solo para los juegos de CD del emulador integrado: el core lee los .cue/.bin/.chd por su ruta real, sin copiarlos.
+         El usuario lo concede en los ajustes de Android la primera vez que abre un juego de CD. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
@@ -56,6 +59,18 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Emulación integrada: la abre InternalLauncher con la URI del ROM. Horizontal, sin recrearse. -->
+        <activity
+            android:name=".emulation.EmulationActivity"
+            android:exported="false"
+            android:process=":emu"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|navigation|uiMode|keyboard|density|layoutDirection|locale"
+            android:theme="@style/Theme.GinnyEmulation" />
+        <!-- Recibe en el proceso principal los ajustes que el juego (proceso :emu) quiere guardar. -->
+        <receiver
+            android:name=".emulation.EmulationPrefsReceiver"
+            android:exported="false" />
         <!-- La otra pantalla (doble pantalla): solo dibuja lo que publica la interfaz. La abre MainActivity. -->
         <activity
             android:name=".ui.display.SecondaryDisplayActivity"

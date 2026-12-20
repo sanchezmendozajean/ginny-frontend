@@ -18,11 +18,12 @@ object SystemCatalog {
             displayName = "Nintendo Entertainment System",
             romExtensions = setOf("nes", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fceumm", "FCEUmm", "fceumm_libretro_android.so"),
                 RetroArchCore("quicknes", "QuickNES", "quicknes_libretro_android.so"),
@@ -36,11 +37,12 @@ object SystemCatalog {
             displayName = "Super Nintendo",
             romExtensions = setOf("sfc", "smc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("snes9x", "Snes9x", "snes9x_libretro_android.so"),
                 RetroArchCore("bsnes", "bsnes", "bsnes_libretro_android.so"),
@@ -52,11 +54,12 @@ object SystemCatalog {
             displayName = "Game Boy",
             romExtensions = setOf("gb", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("gambatte", "Gambatte", "gambatte_libretro_android.so"),
             ),
@@ -67,11 +70,12 @@ object SystemCatalog {
             displayName = "Game Boy Color",
             romExtensions = setOf("gbc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("gambatte", "Gambatte", "gambatte_libretro_android.so"),
             ),
@@ -82,11 +86,12 @@ object SystemCatalog {
             displayName = "Game Boy Advance",
             romExtensions = setOf("gba", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mgba", "mGBA", "mgba_libretro_android.so"),
                 RetroArchCore("vba_next", "VBA Next", "vba_next_libretro_android.so"),
@@ -98,11 +103,12 @@ object SystemCatalog {
             displayName = "PlayStation",
             romExtensions = setOf("iso", "bin", "cue", "chd", "pbp", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("pcsx_rearmed", "PCSX ReARMed", "pcsx_rearmed_libretro_android.so"),
                 RetroArchCore("swanstation", "SwanStation", "swanstation_libretro_android.so"),
@@ -114,11 +120,12 @@ object SystemCatalog {
             displayName = "Sega Genesis / Mega Drive",
             romExtensions = setOf("md", "gen", "bin", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
                 RetroArchCore("picodrive", "PicoDrive", "picodrive_libretro_android.so"),
@@ -130,11 +137,12 @@ object SystemCatalog {
             displayName = "Sega Master System",
             romExtensions = setOf("sms", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
             ),
@@ -146,11 +154,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so"),
             ),
@@ -162,11 +171,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so"),
             ),
@@ -178,11 +188,12 @@ object SystemCatalog {
             romExtensions = setOf("zip"),
             excludedFileNames = setOf("neogeo.zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mame2010", "MAME 2010 (romset ~0.139)", "mame2010_libretro_android.so"),
             ),
@@ -290,11 +301,12 @@ object SystemCatalog {
             displayName = "Neo Geo Pocket",
             romExtensions = setOf("ngp", "npc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 // Beetle NeoPop: mismo core soporta NGP y NGPC (ver SystemId.NGPC más abajo).
                 RetroArchCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so"),
@@ -306,11 +318,12 @@ object SystemCatalog {
             displayName = "Neo Geo Pocket Color",
             romExtensions = setOf("ngc", "npc", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mednafen_ngp", "Beetle NeoPop", "mednafen_ngp_libretro_android.so"),
             ),
@@ -338,11 +351,12 @@ object SystemCatalog {
             displayName = "PC Engine / TurboGrafx-16",
             romExtensions = setOf("pce", "cue", "ccd", "chd", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("mednafen_pce_fast", "Beetle PCE Fast", "mednafen_pce_fast_libretro_android.so"),
                 RetroArchCore("mednafen_pce", "Beetle PCE", "mednafen_pce_libretro_android.so"),
@@ -376,11 +390,12 @@ object SystemCatalog {
             displayName = "Sega Game Gear",
             romExtensions = setOf("gg", "zip"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 RetroArchCore("genesis_plus_gx", "Genesis Plus GX", "genesis_plus_gx_libretro_android.so"),
             ),

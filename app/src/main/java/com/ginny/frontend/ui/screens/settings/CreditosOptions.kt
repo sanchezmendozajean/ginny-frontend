@@ -40,6 +40,20 @@ private val Libraries = listOf(
     Credit("Haze", "Apache License 2.0", "Chris Banes"),
 )
 
+private val Emulation = listOf(
+    Credit("LibretroDroid", "GNU GPL-3.0", "Filippo Scognamiglio"),
+    Credit("mGBA (core de libretro)", "Mozilla Public License 2.0", "Jeffrey Pfau y colaboradores"),
+    Credit("FCEUmm (core de libretro)", "GNU GPL-2.0", "Equipo de FCEUmm y libretro"),
+    Credit("Gambatte (core de libretro)", "GNU GPL-2.0", "Sinamas y colaboradores"),
+    Credit("Snes9x (core de libretro)", "Licencia de Snes9x · solo uso no comercial", "Equipo de Snes9x"),
+    Credit("Genesis Plus GX (core de libretro)", "Licencia propia · solo uso no comercial", "Eke-Eke y Charles MacDonald"),
+    Credit("Beetle PCE Fast (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
+    Credit("Beetle NeoPop (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
+    Credit("PCSX ReARMed (core de libretro)", "GNU GPL-2.0", "Equipo de PCSX ReARMed y libretro"),
+    Credit("FinalBurn Neo (core de libretro)", "Licencia propia · solo uso no comercial", "Equipo de FinalBurn Neo"),
+    Credit("MAME 2010 (core de libretro)", "Licencia de MAME · solo uso no comercial", "Nicola Salmoria y el equipo de MAME"),
+)
+
 /**
  * Sección Créditos: a quién se debe la música, los efectos, los datos y el arte descargados, la
  * tipografía y las bibliotecas. Es solo lectura. Al agregar un recurso de terceros, se agrega aquí y
@@ -54,6 +68,7 @@ fun CreditosOptions() {
         CreditGroup("Datos y arte de los juegos", DataAndArt)
         CreditGroup("Tipografía", Fonts)
         CreditGroup("Bibliotecas", Libraries)
+        CreditGroup("Emulación integrada", Emulation)
         Text(
             text = "Gracias a quienes mantienen estos recursos y servicios abiertos para la comunidad.",
             fontFamily = GinnyFont,

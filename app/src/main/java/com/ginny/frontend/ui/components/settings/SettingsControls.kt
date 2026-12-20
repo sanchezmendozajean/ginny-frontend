@@ -496,14 +496,16 @@ fun GinnyButton(
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             leadingIcon?.invoke(contentColor)
-            Text(
-                text = text,
-                fontFamily = GinnyFont,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 14.sp,
-                color = contentColor,
-                maxLines = 1,
-            )
+            if (text.isNotEmpty()) { // solo con ícono (text = ""): sin hueco a su lado
+                Text(
+                    text = text,
+                    fontFamily = GinnyFont,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = contentColor,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

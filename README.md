@@ -375,6 +375,13 @@ Usuario (ver sección "Estructura de carpetas esperada").
 La tipografía M PLUS Rounded 1c (`app/src/main/res/font/mplus_rounded1c_*.ttf`) está bajo SIL
 Open Font License — ver [licenses/MPLUSRounded1c-OFL.txt](licenses/MPLUSRounded1c-OFL.txt).
 
+La emulación integrada usa [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) (GPL-3.0, ver
+[licenses/LibretroDroid-GPL-3.0.txt](licenses/LibretroDroid-GPL-3.0.txt)) y cores de libretro; cada core
+que Ginny puede descargar o importar tiene su texto en `licenses/` (mGBA: [licenses/mGBA-MPL-2.0.txt](licenses/mGBA-MPL-2.0.txt); FCEUmm: [licenses/FCEUmm-GPL-2.0.txt](licenses/FCEUmm-GPL-2.0.txt);
+Gambatte: [licenses/Gambatte-GPL-2.0.txt](licenses/Gambatte-GPL-2.0.txt); Beetle PCE Fast: [licenses/BeetlePCEFast-GPL-2.0.txt](licenses/BeetlePCEFast-GPL-2.0.txt); Beetle NeoPop: [licenses/BeetleNeoPop-GPL-2.0.txt](licenses/BeetleNeoPop-GPL-2.0.txt); PCSX ReARMed ([licenses/PCSXReARMed-GPL-2.0.txt](licenses/PCSXReARMed-GPL-2.0.txt)), FinalBurn Neo ([licenses/FBNeo-NonCommercial.txt](licenses/FBNeo-NonCommercial.txt)), MAME 2010 ([licenses/MAME2010-License.txt](licenses/MAME2010-License.txt)), Snes9x y Genesis Plus GX son de **uso no comercial**:
+[licenses/Snes9x-NonCommercial.txt](licenses/Snes9x-NonCommercial.txt) y
+[licenses/GenesisPlusGX-NonCommercial.txt](licenses/GenesisPlusGX-NonCommercial.txt)). Ginny es y seguirá siendo gratuito.
+
 ## Créditos
 
 También se muestran dentro de la app, en Configuración → Créditos.
@@ -387,6 +394,7 @@ También se muestran dentro de la app, en Configuración → Créditos.
 
 ## Licencia
 
-El código de Ginny Frontend se distribuye bajo la [licencia MIT](LICENSE). Esa licencia cubre solo el
-código: la música, los efectos, la tipografía y el arte descargado de ScreenScraper y SteamGridDB
-mantienen las suyas (ver Créditos).
+Ginny Frontend es software libre bajo la [GNU GPL-3.0](LICENSE) (Copyright © 2026 sanchezmendozajean).
+Hasta la versión 0.2.1 el proyecto fue MIT; pasó a GPL-3.0 para ser compatible con LibretroDroid y los
+cores de libretro de la emulación integrada. Esa licencia cubre solo el código: la música, los efectos,
+la tipografía y el arte descargado de ScreenScraper y SteamGridDB mantienen las suyas (ver Créditos).

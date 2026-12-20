@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // LibretroDroid (emulación integrada) solo se publica en JitPack; se limita a su grupo.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.Swordfish90") }
+        }
     }
 }
 

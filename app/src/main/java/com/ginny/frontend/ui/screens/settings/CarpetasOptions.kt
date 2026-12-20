@@ -173,7 +173,7 @@ private fun ScanProgress(scanning: Boolean, entries: List<ScanProgressEntry>) {
                 Spacer(Modifier.width(8.dp))
             }
             Text(
-                text = (if (scanning) "Escaneando… " else "Escaneo completo · ") +
+                text = (if (scanning) "Escaneando... " else "Escaneo completo · ") +
                     "${entries.size} ${if (entries.size == 1) "sistema" else "sistemas"}",
                 fontFamily = GinnyFont,
                 fontWeight = FontWeight.ExtraBold,

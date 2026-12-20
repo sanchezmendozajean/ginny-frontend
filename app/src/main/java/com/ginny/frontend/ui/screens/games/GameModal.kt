@@ -83,6 +83,7 @@ import com.ginny.frontend.data.LogicalButton
 import com.ginny.frontend.data.model.EmulatorTarget
 import com.ginny.frontend.data.model.GameEntry
 import com.ginny.frontend.data.model.SystemCatalog
+import com.ginny.frontend.data.model.SystemId
 import com.ginny.frontend.data.model.favoriteKey
 import com.ginny.frontend.data.scrap.GameAssets
 import com.ginny.frontend.launch.LaunchResult
@@ -106,9 +107,11 @@ import com.ginny.frontend.ui.theme.GinnyThemes
 import com.ginny.frontend.ui.theme.adjust
 import com.ginny.frontend.ui.theme.lighten
 import com.ginny.frontend.ui.util.LocalSoundManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Cuánto desplaza el contenido cada pulsación de arriba/abajo de la cruceta. */
 private const val ScrollStepPx = 260f
@@ -149,7 +152,9 @@ fun GameModal(
     onClose: () -> Unit,
     /** Inicia el scrapeo del juego (Sí = "Todo", reemplazando lo guardado). Lo atiende GinnyApp. */
     onStartScrap: (game: GameEntry, overwrite: Boolean) -> Unit = { _, _ -> },
-    /** Hay otro modal encima (el de avance del scrapeo): el modal del juego no responde a teclas. */
+    /** Abre Configuración → Sistemas en el sistema dado (opción «Configuración» del menú «Más»). Lo atiende GinnyApp. */
+    onOpenSystemSettings: (SystemId) -> Unit = {},
+    /** Hay otro modal encima (el de avance del scrapeo o Configuración): el modal del juego no responde a teclas. */
     blocked: Boolean = false,
     /** Hay un scrapeo en curso (para refrescar la información al terminar). */
     scrapping: Boolean = false,
@@ -190,6 +195,8 @@ fun GameModal(
 
             // Diálogo abierto desde el menú de tres puntos (null = ninguno). Cada juego empieza sin diálogo.
             var dialog by remember(shown) { mutableStateOf<GameDialog?>(null) }
+            // Core integrado que falta para jugar este juego (para el diálogo de descarga).
+            var missingCore by remember(shown) { mutableStateOf<com.ginny.frontend.emulation.InternalCore?>(null) }
             // Con un diálogo encima, la tarjeta se desenfoca (si no, se transparenta por la cortina).
             val cardBlur by animateDpAsState(if (dialog != null) SettingsBackdropBlur else 0.dp, label = "gameCardBlur")
             // B cierra primero el diálogo (este callback se registra después que el de GinnyApp).
@@ -202,6 +209,8 @@ fun GameModal(
                 buttonMapping = buttonMapping,
                 onClose = onClose,
                 onOpenDialog = { dialog = it },
+                onCoreMissing = { core -> missingCore = core; dialog = GameDialog.DownloadCore },
+                onOpenSystemSettings = { onOpenSystemSettings(shown.systemId) },
                 inputBlocked = dialog != null || blocked,
                 cardWidth = cardWidth,
                 scrapping = scrapping,
@@ -231,6 +240,41 @@ fun GameModal(
                         deleteScope.launch { if (vm.deleteGame(deleteContext, shown)) onClose() }
                     },
                 )
+                GameDialog.SwitchToIntegrated -> SwitchToIntegratedDialog(
+                    onCancel = { dialog = null },
+                    onConfirm = {
+                        dialog = null
+                        deleteScope.launch {
+                            val result = vm.switchEmulatorAndLaunch(deleteContext, shown, EmulatorTarget.GINNY)
+                            if (result is LaunchResult.Failed) {
+                                Toast.makeText(deleteContext, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
+                )
+                GameDialog.AllFilesAccess -> AllFilesAccessDialog(
+                    onCancel = { dialog = null },
+                    onConfirm = {
+                        dialog = null
+                        openAllFilesAccessSettings(deleteContext)
+                    },
+                )
+                GameDialog.DownloadCore -> missingCore?.let { core ->
+                    DownloadCoreDialog(
+                        core = core,
+                        download = { withContext(Dispatchers.IO) { vm.installCore(core) } },
+                        onCancel = { dialog = null },
+                        onInstalled = {
+                            dialog = null
+                            deleteScope.launch {
+                                val result = vm.launch(deleteContext, shown)
+                                if (result is LaunchResult.Failed) {
+                                    Toast.makeText(deleteContext, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                    )
+                }
                 null -> Unit
             }
 
@@ -259,6 +303,10 @@ private fun GameCard(
     onClose: () -> Unit,
     /** Abre un diálogo del menú de tres puntos. */
     onOpenDialog: (GameDialog) -> Unit,
+    /** Abre la configuración del sistema de este juego. */
+    onOpenSystemSettings: () -> Unit,
+    /** Falta el core integrado del juego: el modal ofrece descargarlo. */
+    onCoreMissing: (com.ginny.frontend.emulation.InternalCore) -> Unit,
     /** Hay un diálogo u otro modal encima: la tarjeta cede el foco y lo recupera al quedar libre. */
     inputBlocked: Boolean,
     /** Hay un scrapeo en curso: al terminar se vuelve a leer lo guardado (información y caja). */
@@ -284,7 +332,15 @@ private fun GameCard(
     // Lo guardado del juego (metadatos y caja). Se relee al abrir y cuando termina un scrapeo; mientras
     // tanto se conserva lo anterior para que la caja no desaparezca y vuelva a aparecer.
     var assets by remember(game) { mutableStateOf<GameAssets?>(null) }
-    LaunchedEffect(game, scrapping) { assets = viewModel.loadGameAssets(game) }
+    LaunchedEffect(game, scrapping) {
+        val loaded = viewModel.loadGameAssets(game)
+        assets = loaded
+        settings.setHasPanel(game, loaded.hasBox || loaded.video != null)
+    }
+    // Pista de la vez anterior: si el juego tenía caja o video, se reserva su columna desde el primer cuadro, mientras
+    // lo guardado se lee. Así el contenido no se corre cuando la caja aparece (ver GamesViewModel.loadGameAssets).
+    val panelKeys by settings.gamesWithPanelKeys.collectAsState(initial = null)
+    val expectPanel = panelKeys?.contains(game.favoriteKey()) == true
     val scroll = rememberScrollState()
     val videoVolume by settings.videoVolume.collectAsState(initial = 0.5f)
     // Con el video encendido, la caja se desvanece y el video se reproduce en su lugar.
@@ -293,9 +349,11 @@ private fun GameCard(
     val contentWidth = cardWidth - 40.dp
     // Con otra pantalla conectada, la caja y el video van allí (a pantalla completa) y no a la derecha de la tarjeta.
     val otherDisplay = rememberOtherDisplay()
-    val hasPanelAssets = assets?.hasBox == true || assets?.video != null
+    // Mientras no se haya leído lo guardado (assets == null) vale la pista de la vez anterior.
+    val hasPanelAssets = if (assets == null) expectPanel else assets?.hasBox == true || assets?.video != null
     val onOtherDisplay = otherDisplay != null && hasPanelAssets
-    val showBox = !onOtherDisplay && shouldShowSideBox(assets, contentWidth)
+    val showBox = !onOtherDisplay &&
+        (if (assets == null) shouldReserveSideBox(expectPanel, contentWidth) else shouldShowSideBox(assets, contentWidth))
     val boxWidth = sideBoxWidth(contentWidth)
     val hasVideo = (showBox || onOtherDisplay) && assets?.video != null
     val videoPlaying = videoOn && hasVideo
@@ -316,7 +374,7 @@ private fun GameCard(
     // El modal **no se cierra** al lanzar: la capa negra vive en él y, si desapareciera, la interfaz volvería a
     // verse mientras Android anima el cambio de aplicación. Al regresar al frontend se aclara solo (ver abajo).
     var launching by remember(game) { mutableStateOf(false) }
-    // Menú "Más" (Scrappear, Cambiar icono, Eliminar): se abre con el botón o con Y.
+    // Menú "Más" (Scrappear, Cambiar icono, favoritos, Configuración, Eliminar): se abre con el botón o con Y.
     var menuOpen by remember(game) { mutableStateOf(false) }
     var spinTrigger by remember(game) { mutableIntStateOf(0) }
 
@@ -379,8 +437,22 @@ private fun GameCard(
                     if (!leftApp) restoreScreen()
                 }
                 is LaunchResult.EmulatorNotInstalled -> {
-                    Toast.makeText(context, "${result.emulator.displayName} no está instalado.", Toast.LENGTH_LONG).show()
                     restoreScreen()
+                    val integrated = EmulatorTarget.GINNY in SystemCatalog.byId.getValue(game.systemId).availableEmulators
+                    if (integrated && result.emulator in EmulatorTarget.RETROARCH_VARIANTS) {
+                        // Ofrece jugarlo con el emulador integrado en vez de solo avisar.
+                        onOpenDialog(GameDialog.SwitchToIntegrated)
+                    } else {
+                        Toast.makeText(context, "${result.emulator.displayName} no está instalado.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                is LaunchResult.CoreMissing -> {
+                    restoreScreen()
+                    onCoreMissing(result.core)
+                }
+                LaunchResult.NeedsAllFilesAccess -> {
+                    restoreScreen()
+                    onOpenDialog(GameDialog.AllFilesAccess)
                 }
                 is LaunchResult.Failed -> {
                     Toast.makeText(context, "No se pudo abrir: ${result.message}", Toast.LENGTH_LONG).show()
@@ -526,7 +598,7 @@ private fun GameCard(
                                             GinnyTextField(
                                                 value = it,
                                                 onValueChange = { pkg -> viewModel.setPackageOverride(system.id, pkg) },
-                                                placeholder = "Package…",
+                                                placeholder = "Package...",
                                                 width = controlWidth,
                                             )
                                         }
@@ -551,6 +623,10 @@ private fun GameCard(
             // Caja en 3D: a la derecha, a toda la altura del cuerpo y siempre visible (no se desplaza con el
             // contenido). Solo en pantallas anchas y si el juego tiene alguna cara de caja guardada.
             val boxAssets = assets
+            if (showBox && boxAssets == null) {
+                // La caja aún no se leyó, pero se espera: se reserva su lugar y aparece después sin mover nada.
+                Spacer(Modifier.width(boxWidth).fillMaxHeight())
+            }
             if (showBox && boxAssets != null) {
                 GameSidePanel(
                     assets = boxAssets,
@@ -574,6 +650,7 @@ private fun GameCard(
                 onToggleFavorite = { scope.launch { viewModel.toggleFavorite(game) } },
                 onScrap = { onOpenDialog(GameDialog.ScrapOptions) },
                 onChangeIcon = { onOpenDialog(GameDialog.ChangeIcon) },
+                onSettings = onOpenSystemSettings,
                 onDelete = { onOpenDialog(GameDialog.ConfirmDelete) },
                 onClosed = { runCatching { focusRequester.requestFocus() } },
             )
@@ -690,14 +767,14 @@ private fun buttonText(color: Color) = androidx.compose.ui.text.TextStyle(
 )
 
 /** Diálogos que abre el menú "Más" del modal del juego. */
-enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon }
+enum class GameDialog { ScrapOptions, ConfirmDelete, ChangeIcon, SwitchToIntegrated, DownloadCore, AllFilesAccess }
 
 /** Una opción del menú "Más". */
 private class MenuEntry(val label: String, val color: Color, val action: () -> Unit)
 
 /**
  * Botón "Más" (con el ícono de Y) en la esquina del modal. Abre un menú con "Scrappear", "Cambiar icono",
- * "Agregar a favoritos" / "Quitar de favoritos" y "Eliminar" (en rojo). [expanded] lo controla el modal: Y también lo abre.
+ * "Agregar a favoritos" / "Quitar de favoritos", "Configuración" (la del sistema del juego) y "Eliminar" (en rojo). [expanded] lo controla el modal: Y también lo abre.
  *
  * Con el mando, ya abierto: arriba / abajo mueven la opción resaltada, A la elige y B (o Y, o izquierda) lo cierra.
  */
@@ -710,6 +787,7 @@ private fun GameMenuButton(
     onToggleFavorite: () -> Unit,
     onScrap: () -> Unit,
     onChangeIcon: () -> Unit,
+    onSettings: () -> Unit,
     onDelete: () -> Unit,
     /** El menú se cerró (con o sin elegir): el modal recupera el foco de teclas. */
     onClosed: () -> Unit,
@@ -721,6 +799,7 @@ private fun GameMenuButton(
         MenuEntry("Scrappear", palette.ink, onScrap),
         MenuEntry("Cambiar icono", palette.ink, onChangeIcon),
         MenuEntry(if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos", palette.ink, onToggleFavorite),
+        MenuEntry("Configuración", palette.ink, onSettings),
         MenuEntry("Eliminar", DeleteRed, onDelete),
     )
     // Dónde está el botón (en la raíz), para anclar el menú. Se lee al abrirlo: Y también lo abre, así que se calcula aquí.

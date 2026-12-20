@@ -40,6 +40,8 @@ import com.ginny.frontend.ui.screens.games.GameModal
 import com.ginny.frontend.ui.screens.games.GamesViewModel
 import com.ginny.frontend.ui.screens.games.GamesScope
 import com.ginny.frontend.data.model.SystemId
+import com.ginny.frontend.ui.screens.settings.SettingsSection
+import kotlinx.coroutines.delay
 import com.ginny.frontend.ui.util.appContainer
 import com.ginny.frontend.ui.util.LocalSoundManager
 import com.ginny.frontend.data.ButtonMapping
@@ -143,6 +145,15 @@ fun GinnyApp(
     val contextSystem: SystemId? = when (val current = screen) {
         is Screen.Games -> (current.scope as? GamesScope.Single)?.systemId
         Screen.Systems -> selected?.key?.let { key -> SystemId.entries.firstOrNull { it.name == key } }
+    }
+    // Sistema al que debe abrirse Configuración (desde el menú «Más» de un juego); null = apertura normal. Se limpia un
+    // momento después de cerrarla (no al instante: el modal sigue dibujándose durante su fundido de salida).
+    var settingsTarget by remember { mutableStateOf<SystemId?>(null) }
+    LaunchedEffect(settingsOpen) {
+        if (!settingsOpen) {
+            delay(600)
+            settingsTarget = null
+        }
     }
     // Aviso previo a guardar las credenciales en ginny.cfg (Configuración > Scrapper).
     var saveCredentialsOpen by remember { mutableStateOf(false) }
@@ -319,9 +330,9 @@ fun GinnyApp(
             viewModel(key = s.toString(), factory = viewModelFactory { initializer { GamesViewModel(container, s) } })
         }
         val buttonMapping by (gamesViewModel?.buttonMapping ?: remember { MutableStateFlow(ButtonMapping.DEFAULT) }).collectAsState()
-        // Si el modal de avance del scrapeo está encima, el del juego se desenfoca.
+        // Si el modal de avance del scrapeo o Configuración (abierta desde su menú «Más») está encima, el del juego se desenfoca.
         val gameModalBlur by animateDpAsState(
-            targetValue = if (scrapProgressOpen) SettingsBackdropBlur else 0.dp,
+            targetValue = if (scrapProgressOpen || settingsOpen) SettingsBackdropBlur else 0.dp,
             label = "gameModalUnderScrapBlur",
         )
         Box(modifier = Modifier.fillMaxSize().blur(gameModalBlur)) {
@@ -337,7 +348,11 @@ fun GinnyApp(
                 // Se muestra el avance en cualquier caso (el del lote nuevo, o el que ya corría).
                 scrapProgressOpen = true
             },
-            blocked = scrapProgressOpen,
+            onOpenSystemSettings = { systemId ->
+                settingsTarget = systemId
+                onOpenSettings()
+            },
+            blocked = scrapProgressOpen || settingsOpen,
             scrapping = scrapping,
         )
         }
@@ -360,7 +375,9 @@ fun GinnyApp(
             },
             onOpenScrapProgress = { scrapProgressOpen = true },
             onRequestSaveCredentials = { saveCredentialsOpen = true },
-            contextSystem = contextSystem,
+            // Abierto desde «Configuración» del menú de un juego: va directo a Sistemas, en el sistema de ese juego.
+            contextSystem = settingsTarget ?: contextSystem,
+            initialSection = if (settingsTarget != null) SettingsSection.Sistemas else null,
         )
         }
 
