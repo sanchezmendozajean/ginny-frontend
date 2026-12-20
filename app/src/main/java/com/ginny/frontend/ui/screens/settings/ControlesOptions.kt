@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -204,6 +207,14 @@ private fun PhysicalControl.dpadButton(): RetroPadButton? = when (this) {
 }
 
 /** Giro (grados, en el sentido del reloj) del ícono `ic_play`, que apunta a la derecha, para cada dirección. */
+private fun arrowDegreesFor(label: String): Float? = when (label) {
+    "→" -> 0f
+    "↓" -> 90f
+    "←" -> 180f
+    "↑" -> 270f
+    else -> null
+}
+
 private fun PhysicalControl.arrowDegrees(): Float? = when (this) {
     PhysicalControl.DPAD_RIGHT -> 0f
     PhysicalControl.DPAD_DOWN -> 90f
@@ -257,6 +268,14 @@ private fun ControllerDiagram(
                         contentDescription = null,
                         tint = if (button == null) Pending else Color.White,
                         modifier = Modifier.size((ArrowSize * scale).dp).rotate(arrowDirection),
+                    )
+                } else if (arrowDegreesFor(text) != null) {
+                    // Un control que activa una dirección distinta de la suya: la flecha de esa dirección.
+                    Icon(
+                        painter = painterResource(R.drawable.ic_play),
+                        contentDescription = text,
+                        tint = Ink,
+                        modifier = Modifier.size((IconSize * scale).dp).rotate(arrowDegreesFor(text)!!),
                     )
                 } else if (icon != null) {
                     Icon(
@@ -343,6 +362,7 @@ private fun DrawScope.drawController(k: Float, assigned: Map<PhysicalControl, Re
 // ── Lista de botones del sistema ─────────────────────────────────────────────────────────────────────────────
 
 /** Los botones del sistema, para elegir cuál activa [control]. El que lo activa ahora sale resaltado. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ControlPickerDialog(
     control: PhysicalControl,
@@ -354,27 +374,31 @@ private fun ControlPickerDialog(
     onCancel: () -> Unit,
 ) {
     BackHandler(onBack = onCancel) // B cancela
-    DialogCard(onDismiss = onCancel, contentWidth = 460.dp, focusLast = false) {
+    DialogCard(onDismiss = onCancel, contentWidth = 420.dp, focusLast = false) {
         DialogTitle(control.label)
         Text(
             text = "¿Qué botón de $systemName debe activar este control?",
             fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 14.sp,
             color = GinnyThemes.current.muted,
         )
-        buttons.chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { button ->
-                    val label = RetroPadMapping.nativeLabel(systemId, button)
-                    val icon = padIconFor(label)
-                    val slot: (@Composable (Color) -> Unit)? =
-                        if (icon != null) { tint -> Icon(painterResource(icon), null, tint = tint, modifier = Modifier.size(16.dp)) } else null
-                    GinnyButton(
-                        text = if (icon != null) "" else label,
-                        leadingIcon = slot,
-                        primary = button == current,
-                        onClick = { onPick(button) },
-                    )
+        // Los botones se acomodan en las filas que hagan falta; los de solo ícono son estrechos para no dejar huecos.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons.forEach { button ->
+                val label = RetroPadMapping.nativeLabel(systemId, button)
+                val icon = padIconFor(label)
+                val arrow = arrowDegreesFor(label)
+                val slot: (@Composable (Color) -> Unit)? = when {
+                    arrow != null -> { tint -> Icon(painterResource(R.drawable.ic_play), null, tint = tint, modifier = Modifier.size(16.dp).rotate(arrow)) }
+                    icon != null -> { tint -> Icon(painterResource(icon), null, tint = tint, modifier = Modifier.size(16.dp)) }
+                    else -> null
                 }
+                GinnyButton(
+                    text = if (slot != null) "" else label,
+                    leadingIcon = slot,
+                    primary = button == current,
+                    onClick = { onPick(button) },
+                    modifier = if (slot != null) Modifier.width(60.dp) else Modifier,
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
