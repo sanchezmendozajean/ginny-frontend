@@ -23,6 +23,24 @@ private const val INTERFACE_DIR_NAME = "Interface"
 private const val BACKGROUND_MUSIC_DIR_NAME = "Background Music"
 private const val BIOS_DIR_NAME = "BIOS"
 private const val BIOS_README_NAME = "LEEME.txt"
+private const val MAX_README_BYTES = 64 * 1024L
+
+/**
+ * Huellas (SHA-256, 16 primeros dígitos hex del texto sin saltos de línea de Windows y recortado) de las versiones
+ * anteriores del instructivo. Si el `LEEME.txt` de la carpeta es exactamente una de ellas, el usuario no lo editó y se
+ * reemplaza por la versión actual; si es otra cosa, no se toca. **Al cambiar [BIOS_README], agrega aquí la huella de la
+ * versión que se reemplaza** (se calcula con [readmeHash]).
+ */
+private val OLD_README_HASHES = setOf(
+    "39f654ca5f4ac4cb", // solo PC Engine CD
+    "4996c4ab9f329b59", // + arcade
+)
+
+private fun readmeHash(text: String): String {
+    val normalized = text.replace("\r\n", "\n").trim()
+    return java.security.MessageDigest.getInstance("SHA-256").digest(normalized.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }.take(16)
+}
 
 /** Instructivo que se deja en `BIOS/`. Al sumar un sistema con BIOS (ver `InternalCores.cdBios`), agrégalo aquí. */
 private val BIOS_README = """
@@ -125,9 +143,24 @@ class StorageBootstrapper(private val context: Context) {
 
     private fun ensureBiosFolder(root: DocumentFile) {
         val biosDir = SafUtils.getOrCreateDirectory(root, BIOS_DIR_NAME) ?: return
-        if (SafUtils.findChildFileIgnoreCase(biosDir, BIOS_README_NAME) != null) return
+        val existing = SafUtils.findChildFileIgnoreCase(biosDir, BIOS_README_NAME)
+        if (existing != null) {
+            refreshReadmeIfOutdated(existing)
+            return
+        }
         val file = biosDir.createFile("text/plain", BIOS_README_NAME) ?: return
         context.contentResolver.openOutputStream(file.uri)?.use { it.write(BIOS_README.toByteArray(Charsets.UTF_8)) }
+    }
+
+    /** Pone la versión actual del instructivo si el que hay es una versión anterior sin editar. */
+    private fun refreshReadmeIfOutdated(file: DocumentFile) {
+        runCatching {
+            if (file.length() > MAX_README_BYTES) return
+            val text = context.contentResolver.openInputStream(file.uri)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: return
+            if (readmeHash(text) !in OLD_README_HASHES) return
+            // "wt" trunca: la versión nueva es más larga, pero así no queda cola vieja si algún día es más corta.
+            context.contentResolver.openOutputStream(file.uri, "wt")?.use { it.write(BIOS_README.toByteArray(Charsets.UTF_8)) }
+        }
     }
 
     private fun writeDefaultLogo(systemDir: DocumentFile, systemId: SystemId) {
