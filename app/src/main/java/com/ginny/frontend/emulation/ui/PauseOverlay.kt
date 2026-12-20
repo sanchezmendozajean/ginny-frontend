@@ -116,8 +116,7 @@ fun PauseOverlay(vm: EmulationViewModel, onHidden: () -> Unit) {
             ) {
                 when (vm.screen) {
                     PauseScreen.Main -> MainMenu(vm)
-                    PauseScreen.Load -> LoadStateModal(vm, saving = false)
-                    PauseScreen.SavePick -> LoadStateModal(vm, saving = true)
+                    PauseScreen.Load -> LoadStateModal(vm)
                     PauseScreen.Exit -> ExitGameModal(vm)
                     PauseScreen.Shaders -> ShaderPicker(vm)
                     PauseScreen.Mapping -> ButtonMappingScreen(vm)

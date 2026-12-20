@@ -27,62 +27,54 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ginny.frontend.emulation.EmulationViewModel
-import com.ginny.frontend.emulation.SaveSlot
+import com.ginny.frontend.emulation.SaveDates
+import com.ginny.frontend.emulation.SavedGame
 import com.ginny.frontend.emulation.SaveStateRepository
 import com.ginny.frontend.ui.components.ButtonLegend
 import com.ginny.frontend.ui.components.FaceButton
 import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
-import java.text.DateFormat
-import java.util.Date
 
-private val CardWidth = 132.dp
+private val CardWidth = 108.dp
 
 /**
- * Cuadrícula de slots (4 columnas: el automático de salida y los 6 normales): miniatura, número y fecha. Con
- * [saving] = true es «Guardar en…» (todos los slots están ocupados y hay que elegir cuál sobrescribir): no incluye el
- * automático. La cruceta mueve, A elige, B vuelve al menú.
+ * Las partidas guardadas del juego, de la más reciente a la más antigua (cuadrícula de [EmulationViewModel.SaveColumns]
+ * columnas; con el máximo de 10 son dos filas): miniatura y fecha. La cruceta mueve, A carga, B vuelve al menú. Guardar
+ * no pasa por aquí: siempre añade una partida nueva.
  */
 @Composable
-fun LoadStateModal(vm: EmulationViewModel, saving: Boolean) {
+fun LoadStateModal(vm: EmulationViewModel) {
     val palette = GinnyThemes.current
-    val total = SaveStateRepository.SLOT_COUNT + 1
-    PausePanel(width = (CardWidth * EmulationViewModel.SlotColumns) + 8.dp * (EmulationViewModel.SlotColumns - 1) + 48.dp) {
-        PanelTitle(if (saving) "Guardar en..." else "Cargar")
-        for (rowStart in 0 until total step EmulationViewModel.SlotColumns) {
+    val columns = EmulationViewModel.SaveColumns
+    PausePanel(width = (CardWidth * columns) + 8.dp * (columns - 1) + 48.dp) {
+        PanelTitle("Cargar partida")
+        if (vm.saves.isEmpty()) {
+            Text(
+                text = "Todavía no hay partidas guardadas de este juego.",
+                fontFamily = GinnyFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = palette.muted,
+                modifier = Modifier.padding(vertical = 24.dp),
+            )
+        }
+        vm.saves.chunked(columns).forEachIndexed { row, rowSaves ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (index in rowStart until minOf(rowStart + EmulationViewModel.SlotColumns, total)) {
-                    if (saving && index == 0) {
-                        Box(Modifier.width(CardWidth)) // el automático no se sobrescribe a mano
-                    } else {
-                        SlotCard(
-                            index = index,
-                            slot = vm.slots.getOrNull(index),
-                            selected = index == vm.slotIndex,
-                            onClick = { vm.tapSlot(index) },
-                        )
-                    }
+                rowSaves.forEachIndexed { col, save ->
+                    val index = row * columns + col
+                    SaveCard(save = save, selected = index == vm.saveIndex, onClick = { vm.tapSave(index) })
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
-            ButtonLegend(FaceButton.A, if (saving) "Sobrescribir" else "Cargar")
+            if (vm.saves.isNotEmpty()) ButtonLegend(FaceButton.A, "Cargar")
             ButtonLegend(FaceButton.B, "Volver")
-        }
-        if (saving) {
-            Text(
-                text = "Todos los slots están ocupados: elige cuál reemplazar.",
-                fontFamily = GinnyFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
-                color = palette.muted,
-            )
         }
     }
 }
 
 @Composable
-private fun SlotCard(index: Int, slot: SaveSlot?, selected: Boolean, onClick: () -> Unit) {
+private fun SaveCard(save: SavedGame, selected: Boolean, onClick: () -> Unit) {
     val palette = GinnyThemes.current
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -100,33 +92,24 @@ private fun SlotCard(index: Int, slot: SaveSlot?, selected: Boolean, onClick: ()
                 .background(palette.background, shape)
                 .border(if (selected) 3.dp else 1.dp, if (selected) palette.accent else palette.muted.copy(alpha = 0.3f), shape),
         ) {
-            val thumbnail = slot?.thumbnail
-            when {
-                thumbnail != null -> Image(
+            val thumbnail = save.thumbnail
+            if (thumbnail != null) {
+                Image(
                     bitmap = thumbnail.asImageBitmap(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                slot != null -> Text("Sin miniatura", fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = palette.muted)
-                else -> Text("Vacío", fontFamily = GinnyFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = palette.muted)
+            } else {
+                Text("Sin miniatura", fontFamily = GinnyFont, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = palette.muted)
             }
         }
         Text(
-            text = if (index == 0) "Automático" else "Slot $index",
-            fontFamily = GinnyFont,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 13.sp,
-            color = palette.ink,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = slot?.let { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.savedAtMillis)) } ?: " ",
+            text = SaveDates.format(save.savedAtMillis),
             fontFamily = GinnyFont,
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,
-            color = palette.muted,
+            color = palette.ink,
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = Modifier.fillMaxWidth(),

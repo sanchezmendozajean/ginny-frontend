@@ -16,7 +16,7 @@ import com.ginny.frontend.ui.theme.GinnyFont
 import com.ginny.frontend.ui.theme.GinnyThemes
 
 /**
- * «¿Guardar el estado antes de salir?»: Sí (guarda el slot automático de salida y sale), No (sale; las partidas del
+ * «¿Guardar la partida antes de salir?»: Sí (guarda una partida nueva y sale), No (sale; las partidas del
  * propio juego siempre se guardan) y Cancelar (vuelve al menú). Izquierda / derecha mueven, A elige, B cancela.
  */
 @Composable
@@ -24,7 +24,7 @@ fun ExitGameModal(vm: EmulationViewModel) {
     PausePanel(width = 420.dp) {
         PanelTitle("Salir del juego")
         Text(
-            text = "¿Guardar el estado antes de salir?",
+            text = "¿Guardar la partida antes de salir?",
             fontFamily = GinnyFont,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,

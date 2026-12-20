@@ -273,9 +273,9 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   `ERROR_LOAD_GAME`). Por ruta funcionan los cores de ambos tipos (si no hace falta la ruta, LibretroDroid lee el archivo).
   Se conserva el nombre y la extensión originales y la carpeta se borra al cerrar el juego.
 - **Espejo en la Carpeta de Usuario** (`UserSaveSync`): la copia de trabajo sigue siendo local, y las partidas se
-  duplican en `<Carpeta de Usuario>/Saves/<sistema>/<juego>.srm` y `.../States/<sistema>/<juego>/<slot>.*` (para
+  duplican en `<Carpeta de Usuario>/Saves/<sistema>/<juego>.srm` y `.../States/<sistema>/<juego>/<id>.*` (para
   Syncthing y copias). Al abrir un juego, `pull` trae a local lo que en la Carpeta de Usuario sea más nuevo (tolerancia
-  2 s) o falte; tras guardar la SRAM o un slot, `push` copia en segundo plano, en orden y a nivel de proceso (sobrevive
+  2 s) o falte; tras guardar la SRAM o una partida, `push` copia en segundo plano, en orden y a nivel de proceso (sobrevive
   al cierre de la Activity). Tras el `pull`, `pushNewer` sube lo local que falte en la carpeta o sea más nuevo (partidas
   anteriores al espejo). Sin Carpeta de Usuario o con error, el juego sigue solo en local.
 - **SRAM** (partidas del propio juego): `getExternalFilesDir/saves/<sistema>/<juego>.srm`. Se carga con
@@ -348,11 +348,14 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   (`emulation/ui/`: `PauseOverlay`, `LoadStateModal`, `ExitGameModal`) solo dibuja ese estado. No usa el cursor
   `SettingsNav` de Configuración ni `GinnyButton`/`GinnyMenu` (dependen de la jerarquía de `GinnyApp`): copia su estilo
   (tarjeta blanca al 90 %, fila resaltada con el acento al 15 %, píldoras).
-- **Save states** (`SaveStateRepository`): `getExternalFilesDir/states/<sistema>/<juego>/` con `<slot>.state`
-  (`serializeState()`), `<slot>.png` (miniatura capturada con `PixelCopy` en el instante exacto de la pausa, a la mitad
-  de resolución) y `<slot>.json` (fecha, core y SHA-256 del core). 6 slots + `auto`. «Guardar» usa el primer slot libre;
-  si los 6 están ocupados abre «Guardar en…» para elegir cuál reemplazar. Cargar un estado de otro SHA de core pide
-  confirmar con una segunda pulsación de A.
+- **Partidas guardadas** (`SaveStateRepository`, `SavedGame`): ya no hay slots. `getExternalFilesDir/states/<sistema>/<juego>/`
+  con `<id>.state` (`serializeState()`), `<id>.png` (miniatura capturada con `PixelCopy` en el instante exacto de la pausa,
+  a la mitad de resolución) y `<id>.json` (fecha, core y SHA-256 del core); el `id` es el instante del guardado en ms.
+  «Guardar» (y «Sí» al salir) **añade siempre una partida nueva**, con un máximo de 10 (`MAX_SAVES`): al pasarse se borra la
+  más antigua, también de la Carpeta de Usuario (`UserSaveSync.deleteStateSlot`). «Cargar» muestra una cuadrícula de 5
+  columnas, de la más reciente a la más antigua, con miniatura y fecha «19/12/2026 19:37» (`SaveDates`). Los archivos de
+  la versión anterior (`auto`, `1`..`6`) se leen como una partida más. Cargar una de otro SHA de core pide confirmar con
+  una segunda pulsación de A.
 - **Shaders** (`ShaderPicker`, `GameShader`): Ninguno, CRT, LCD, Nítido y los tres suavizados CUT de LibretroDroid
   (`ShaderConfig`). Vista previa en vivo: al mover el cursor se asigna `GLRetroView.shader` y el negro del menú baja a
   `PREVIEW_DIM_ALPHA` (0.15) mientras esa pantalla está abierta, con el panel a un lado. A confirma y guarda por sistema

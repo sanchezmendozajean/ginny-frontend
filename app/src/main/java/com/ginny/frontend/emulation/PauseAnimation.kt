@@ -25,6 +25,6 @@ object PauseAnimation {
     const val MENU_OUT_MS = 100
     const val DIM_OUT_MS = 150
 
-    /** Cuánto se queda visible un aviso breve («Guardado en slot 3»). */
+    /** Cuánto se queda visible un aviso breve («Partida guardada: 19/12/2026 19:37»). */
     const val MESSAGE_MS = 1800L
 }

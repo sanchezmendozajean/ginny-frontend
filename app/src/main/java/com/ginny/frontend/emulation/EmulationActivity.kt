@@ -201,7 +201,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
                     sync.pull(systemId, gameBase, saves, states)
                     sync.pushNewer(systemId, gameBase, saves, states)
                     vm.currentCoreSha = CoreRepository.sha256(corePath)
-                    saveStates?.list()?.let { vm.slots = it }
+                    saveStates?.list()?.let { vm.saves = it }
                     // Se deja en cacheDir y se carga por ruta: hay cores (FCEUmm) que exigen una ruta real y rechazan los bytes
                     // (libretro: need_fullpath), y los que aceptan bytes también leen bien de un archivo. Se conserva el
                     // nombre y la extensión originales, que algunos cores usan para reconocer el formato.
@@ -288,7 +288,7 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         vm.open()
         sound.playOpenModalSound()
         lifecycleScope.launch {
-            saveStates?.let { repo -> vm.slots = withContext(Dispatchers.IO) { repo.list() } }
+            saveStates?.let { repo -> vm.saves = withContext(Dispatchers.IO) { repo.list() } }
         }
     }
 
@@ -321,33 +321,37 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     // --- Acciones del menú (EmulationViewModel.Actions) -------------------------------------------------------------
 
-    override fun saveToSlot(index: Int) {
+    override fun saveGame() {
         val view = retroView ?: return
         val repo = saveStates ?: return
         val sha = vm.currentCoreSha
         lifecycleScope.launch {
-            val ok = withContext(Dispatchers.Default) {
-                runCatching { repo.write(index, view.serializeState(), pendingShot, coreId, sha) }
+            val result = withContext(Dispatchers.Default) {
+                runCatching { repo.write(view.serializeState(), pendingShot, coreId, sha) }
                     .onFailure { Log.e(TAG, "No se pudo guardar el estado", it) }
-                    .isSuccess
+                    .getOrNull()
             }
-            if (ok) pushSlotToUserFolder(repo.idFor(index))
-            vm.slots = withContext(Dispatchers.IO) { repo.list() }
-            vm.showMessage(if (ok) "Guardado en slot $index" else "No se pudo guardar el estado")
+            if (result != null) pushSaveToUserFolder(result)
+            vm.saves = withContext(Dispatchers.IO) { repo.list() }
+            vm.showMessage(
+                if (result == null) "No se pudo guardar la partida"
+                else "Partida guardada: ${formatSaveDate(result.savedAtMillis)}" +
+                    if (result.evictedIds.isNotEmpty()) " (se borró la más antigua)" else "",
+            )
         }
     }
 
-    override fun loadSlot(index: Int) {
+    override fun loadGame(id: String) {
         val view = retroView ?: return
         val repo = saveStates ?: return
         lifecycleScope.launch {
             val ok = withContext(Dispatchers.Default) {
-                val bytes = repo.readState(index) ?: return@withContext false
+                val bytes = repo.readState(id) ?: return@withContext false
                 runCatching { view.unserializeState(bytes) }
                     .onFailure { Log.e(TAG, "No se pudo cargar el estado", it) }
                     .getOrDefault(false)
             }
-            if (ok) vm.close() else vm.showMessage("No se pudo cargar el estado")
+            if (ok) vm.close() else vm.showMessage("No se pudo cargar la partida")
         }
     }
 
@@ -376,8 +380,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val sha = vm.currentCoreSha
         lifecycleScope.launch {
             withContext(Dispatchers.Default) {
-                runCatching { repo.write(SaveStateRepository.AUTO_INDEX, view.serializeState(), pendingShot, coreId, sha) }
-                    .onSuccess { pushSlotToUserFolder(repo.idFor(SaveStateRepository.AUTO_INDEX)) }
+                runCatching { repo.write(view.serializeState(), pendingShot, coreId, sha) }
+                    .onSuccess { pushSaveToUserFolder(it) }
                     .onFailure { Log.e(TAG, "No se pudo guardar el estado de salida", it) }
             }
             finish()
@@ -533,12 +537,19 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         }.onFailure { Log.e(TAG, "No se pudo guardar la SRAM", it) }
     }
 
-    /** Copia un slot recién guardado a la Carpeta de Usuario (en segundo plano; ver [UserSaveSync]). */
-    private fun pushSlotToUserFolder(slotId: String) {
+    /**
+     * Copia una partida recién guardada a la Carpeta de Usuario y borra de allí las más antiguas que se eliminaron al pasarse
+     * del máximo (en segundo plano; ver [UserSaveSync]).
+     */
+    private fun pushSaveToUserFolder(result: SaveResult) {
         val system = systemId ?: return
         val dir = statesDir ?: return
-        userSync?.pushStateSlot(system, gameBaseName, dir, slotId)
+        userSync?.pushStateSlot(system, gameBaseName, dir, result.id)
+        result.evictedIds.forEach { userSync?.deleteStateSlot(system, gameBaseName, it) }
     }
+
+    /** «19/12/2026 19:37»: como se muestra la fecha de una partida. */
+    private fun formatSaveDate(millis: Long): String = SaveDates.format(millis)
 
     companion object {
         private const val TAG = "EmulationActivity"

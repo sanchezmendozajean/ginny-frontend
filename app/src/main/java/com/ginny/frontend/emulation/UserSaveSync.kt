@@ -21,7 +21,7 @@ import java.io.File
  *
  * ```
  * <Carpeta de Usuario>/Saves/<sistema>/<juego>.srm
- * <Carpeta de Usuario>/States/<sistema>/<juego>/<slot>.state | .png | .json
+ * <Carpeta de Usuario>/States/<sistema>/<juego>/<partida>.state | .png | .json
  * ```
  *
  * La copia de trabajo sigue siendo la local (`getExternalFilesDir`): el core y [SaveStateRepository] necesitan archivos
@@ -62,7 +62,7 @@ class UserSaveSync(
             val states = listOf(STATES_DIR, system.folderName, gameBase)
             val sram = File(localSaves, "$gameBase$SRAM_EXT")
             if (sram.isFile) pushIfNewer(root, saves, sram)
-            // El .state el último, como al guardar: un slot solo cuenta si están el .state y el .json.
+            // El .state el último, como al guardar: una partida solo cuenta si están el .state y el .json.
             localStates.listFiles()
                 ?.filter { it.isFile && !it.name.endsWith(".tmp") }
                 ?.sortedBy { it.name.endsWith(".state") }
@@ -93,7 +93,7 @@ class UserSaveSync(
     }
 
     /**
-     * Copia a `States/<sistema>/<juego>/` los tres archivos de un slot. El `.state` va el último, igual que al escribir en
+     * Copia a `States/<sistema>/<juego>/` los tres archivos de una partida. El `.state` va el último, igual que al escribir en
      * local, y si falta la miniatura local se borra la remota para que no quede la de un guardado anterior.
      */
     fun pushStateSlot(system: SystemId, gameBase: String, localDir: File, slotId: String) {
@@ -104,6 +104,14 @@ class UserSaveSync(
                 if (local.isFile) pushFile(root, sub, local)
                 else findDir(root, *sub.toTypedArray())?.let { dir -> SafUtils.findChild(dir, local.name)?.delete() }
             }
+        }
+    }
+
+    /** Borra de `States/<sistema>/<juego>/` los archivos de una partida (la más antigua, al pasarse del máximo). */
+    fun deleteStateSlot(system: SystemId, gameBase: String, slotId: String) {
+        enqueue { root ->
+            val dir = findDir(root, STATES_DIR, system.folderName, gameBase) ?: return@enqueue
+            for (ext in listOf(".state", ".json", ".png")) SafUtils.findChild(dir, slotId + ext)?.delete()
         }
     }
 

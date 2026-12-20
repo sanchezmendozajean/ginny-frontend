@@ -9,7 +9,7 @@ import com.ginny.frontend.audio.SoundManager
 import com.ginny.frontend.data.LogicalButton
 
 /** Qué pantalla del menú de pausa se ve. */
-enum class PauseScreen { Main, Load, SavePick, Exit, Shaders, Mapping }
+enum class PauseScreen { Main, Load, Exit, Shaders, Mapping }
 
 /**
  * Estado y navegación del menú de pausa. Es una máquina de estados pura: [onButton] recibe los botones lógicos de Ginny
@@ -22,8 +22,11 @@ enum class PauseScreen { Main, Load, SavePick, Exit, Shaders, Mapping }
 class EmulationViewModel : ViewModel() {
 
     interface Actions {
-        fun saveToSlot(index: Int)
-        fun loadSlot(index: Int)
+        /** Guarda una partida nueva (con la fecha de ahora). */
+        fun saveGame()
+
+        /** Carga la partida guardada con ese id. */
+        fun loadGame(id: String)
         fun exitGame(saveState: Boolean)
 
         /** Aplica el shader al juego (vista previa en vivo); no lo guarda. */
@@ -52,21 +55,21 @@ class EmulationViewModel : ViewModel() {
     var mainIndex by mutableIntStateOf(0)
         private set
 
-    /** Slot resaltado en Cargar / Guardar en…: 0 = automático, 1..[SaveStateRepository.SLOT_COUNT]. */
-    var slotIndex by mutableIntStateOf(1)
+    /** Partida resaltada en Cargar (posición en [saves]). */
+    var saveIndex by mutableIntStateOf(0)
         private set
     var exitIndex by mutableIntStateOf(0)
         private set
 
-    /** Índice 0 = automático, 1..6 = slots. `null` = vacío. */
-    var slots by mutableStateOf<List<SaveSlot?>>(List(SaveStateRepository.SLOT_COUNT + 1) { null })
+    /** Las partidas guardadas del juego, de la más reciente a la más antigua (hasta [SaveStateRepository.MAX_SAVES]). */
+    var saves by mutableStateOf<List<SavedGame>>(emptyList())
 
-    /** Aviso breve de abajo («Guardado en slot 3»). */
+    /** Aviso breve de abajo («Partida guardada: 19/12/2026 19:37»). */
     var message by mutableStateOf<String?>(null)
         private set
 
-    /** Slot de otro core que ya se avisó: si se vuelve a elegir, se carga de todos modos. */
-    private var warnedSlot = -1
+    /** Partida de otro core que ya se avisó: si se vuelve a elegir, se carga de todos modos. */
+    private var warnedSaveId: String? = null
 
     // --- Shaders ---
     /** El shader que está guardado (y aplicado fuera de la vista previa). */
@@ -98,7 +101,7 @@ class EmulationViewModel : ViewModel() {
     fun open() {
         screen = PauseScreen.Main
         mainIndex = 0
-        warnedSlot = -1
+        warnedSaveId = null
         cancelListening()
         shown = true
     }
@@ -123,7 +126,7 @@ class EmulationViewModel : ViewModel() {
     fun onButton(button: LogicalButton) {
         when (screen) {
             PauseScreen.Main -> onMainButton(button)
-            PauseScreen.Load, PauseScreen.SavePick -> onSlotsButton(button)
+            PauseScreen.Load -> onSavesButton(button)
             PauseScreen.Exit -> onExitButton(button)
             PauseScreen.Shaders -> onShadersButton(button)
             PauseScreen.Mapping -> onMappingButton(button)
@@ -166,19 +169,10 @@ class EmulationViewModel : ViewModel() {
                 shaderIndex = GameShader.entries.indexOf(activeShader).coerceAtLeast(0)
                 screen = PauseScreen.Shaders
             }
-            MAIN_SAVE -> {
-                val free = (1..SaveStateRepository.SLOT_COUNT).firstOrNull { slots.getOrNull(it) == null }
-                if (free != null) {
-                    actions?.saveToSlot(free)
-                } else {
-                    // Todos los slots están ocupados: se elige cuál sobrescribir.
-                    slotIndex = 1
-                    screen = PauseScreen.SavePick
-                }
-            }
+            MAIN_SAVE -> actions?.saveGame() // siempre una partida nueva; si ya hay el máximo, se borra la más antigua
             MAIN_LOAD -> {
-                slotIndex = slots.indexOfFirst { it != null }.takeIf { it >= 0 } ?: 1
-                warnedSlot = -1
+                saveIndex = 0
+                warnedSaveId = null
                 screen = PauseScreen.Load
             }
             MAIN_EXIT -> { exitIndex = 0; screen = PauseScreen.Exit }
@@ -298,54 +292,47 @@ class EmulationViewModel : ViewModel() {
         cancelListening()
     }
 
-    // --- Cargar / Guardar en… (cuadrícula de slots: 4 columnas) -----------------------------------------------
+    // --- Cargar (cuadrícula de partidas: SaveColumns columnas, la más reciente primero) -----------------------------
 
-    private fun onSlotsButton(button: LogicalButton) {
-        val min = if (screen == PauseScreen.SavePick) 1 else 0
+    private fun onSavesButton(button: LogicalButton) {
         when (button) {
-            LogicalButton.DPAD_LEFT -> moveSlot(-1, min)
-            LogicalButton.DPAD_RIGHT -> moveSlot(1, min)
-            LogicalButton.DPAD_UP -> moveSlot(-SlotColumns, min)
-            LogicalButton.DPAD_DOWN -> moveSlot(SlotColumns, min)
-            LogicalButton.A -> activateSlot()
+            LogicalButton.DPAD_LEFT -> moveSave(-1)
+            LogicalButton.DPAD_RIGHT -> moveSave(1)
+            LogicalButton.DPAD_UP -> moveSave(-SaveColumns)
+            LogicalButton.DPAD_DOWN -> moveSave(SaveColumns)
+            LogicalButton.A -> activateSave()
             LogicalButton.B -> { sound?.playBackSound(); screen = PauseScreen.Main }
             else -> Unit
         }
     }
 
-    private fun moveSlot(delta: Int, min: Int) {
-        val next = slotIndex + delta
-        if (next in min..SaveStateRepository.SLOT_COUNT && next != slotIndex) {
-            slotIndex = next
-            warnedSlot = -1
+    private fun moveSave(delta: Int) {
+        val next = saveIndex + delta
+        if (next in saves.indices && next != saveIndex) {
+            saveIndex = next
+            warnedSaveId = null
             sound?.playFocusSound()
         }
     }
 
-    /** Toque directo sobre un slot. */
-    fun tapSlot(index: Int) {
-        if (screen == PauseScreen.SavePick && index == 0) return
-        slotIndex = index
-        activateSlot()
+    /** Toque directo sobre una partida. */
+    fun tapSave(index: Int) {
+        if (index !in saves.indices) return
+        saveIndex = index
+        activateSave()
     }
 
-    private fun activateSlot() {
-        if (screen == PauseScreen.SavePick) {
-            sound?.playActivateSound()
-            screen = PauseScreen.Main
-            actions?.saveToSlot(slotIndex)
-            return
-        }
-        val slot = slots.getOrNull(slotIndex) ?: return // vacío: A no hace nada
-        val otherCore = slot.coreSha.isNotEmpty() && currentCoreSha.isNotEmpty() && slot.coreSha != currentCoreSha
-        if (otherCore && warnedSlot != slotIndex) {
-            warnedSlot = slotIndex
-            message = "Este estado lo guardó otra versión del core; puede no cargar. Pulsa A otra vez para intentarlo."
+    private fun activateSave() {
+        val save = saves.getOrNull(saveIndex) ?: return
+        val otherCore = save.coreSha.isNotEmpty() && currentCoreSha.isNotEmpty() && save.coreSha != currentCoreSha
+        if (otherCore && warnedSaveId != save.id) {
+            warnedSaveId = save.id
+            message = "Esta partida la guardó otra versión del core; puede no cargar. Pulsa A otra vez para intentarlo."
             sound?.playFocusSound()
             return
         }
         sound?.playActivateSound()
-        actions?.loadSlot(slotIndex)
+        actions?.loadGame(save.id)
     }
 
     // --- Salir ------------------------------------------------------------------------------------------------
@@ -390,7 +377,7 @@ class EmulationViewModel : ViewModel() {
 
         val MainItems = listOf(MAIN_CONTINUE, MAIN_BUTTONS, MAIN_SHADERS, MAIN_SAVE, MAIN_LOAD, MAIN_EXIT)
         val ExitOptions = listOf("Sí", "No", "Cancelar")
-        const val SlotColumns = 4
+        const val SaveColumns = 5
         const val LISTEN_SECONDS = 5
     }
 }
