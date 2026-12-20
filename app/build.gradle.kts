@@ -38,8 +38,8 @@ android {
         applicationId = "com.ginny.frontend"
         minSdk = 29
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "1.0.0"
 
         // Los cores de la emulación integrada (que se descargan o importan; no van en el APK) son solo arm64-v8a.
         // Sin este filtro el APK también llevaría el .so de LibretroDroid para otras ABI, donde no habría core.
