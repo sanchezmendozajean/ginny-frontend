@@ -30,9 +30,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -166,6 +166,9 @@ private const val DrawingHeight = 365f
 /** Lado del ícono dentro de un control, en unidades del dibujo: el 62 % del diámetro (50) de un botón, igual en todos. */
 private const val IconSize = 31f
 
+/** Lado del ícono de las flechas de la cruceta, en unidades del dibujo (el triángulo ocupa ~85 % de él). */
+private const val ArrowSize = 36f
+
 private val Ink = Color(0xFF111111)
 private val Pending = Color(0xFF666666)
 
@@ -197,6 +200,15 @@ private fun PhysicalControl.dpadButton(): RetroPadButton? = when (this) {
     PhysicalControl.DPAD_DOWN -> RetroPadButton.DOWN
     PhysicalControl.DPAD_LEFT -> RetroPadButton.LEFT
     PhysicalControl.DPAD_RIGHT -> RetroPadButton.RIGHT
+    else -> null
+}
+
+/** Giro (grados, en el sentido del reloj) del ícono `ic_play`, que apunta a la derecha, para cada dirección. */
+private fun PhysicalControl.arrowDegrees(): Float? = when (this) {
+    PhysicalControl.DPAD_RIGHT -> 0f
+    PhysicalControl.DPAD_DOWN -> 90f
+    PhysicalControl.DPAD_LEFT -> 180f
+    PhysicalControl.DPAD_UP -> 270f
     else -> null
 }
 
@@ -237,7 +249,16 @@ private fun ControllerDiagram(
                     .settingsFocus(onActivate = { onTap(spot.control) })
                     .pointerInput(spot.control) { detectTapGestures { onTap(spot.control) } },
             ) {
-                if (icon != null) {
+                val arrowDirection = spot.control.arrowDegrees()
+                if (arrowDirection != null && (button == null || button == spot.control.dpadButton())) {
+                    // Flecha de la cruceta: el ícono de «play» girado hacia su dirección; gris si no activa nada.
+                    Icon(
+                        painter = painterResource(R.drawable.ic_play),
+                        contentDescription = null,
+                        tint = if (button == null) Pending else Color.White,
+                        modifier = Modifier.size((ArrowSize * scale).dp).rotate(arrowDirection),
+                    )
+                } else if (icon != null) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = text,
@@ -304,31 +325,19 @@ private fun DrawScope.drawController(k: Float, assigned: Map<PhysicalControl, Re
     // Cruceta: la cruz y, sobre cada brazo, su flecha.
     drawRoundRect(Ink, Offset(50f * k, 95f * k), Size(50f * k, 150f * k), CornerRadius(25f * k))
     drawRoundRect(Ink, Offset(0f, 145f * k), Size(150f * k, 50f * k), CornerRadius(25f * k))
-    fun arrow(control: PhysicalControl, ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, armX: Float, armY: Float) {
+    // Las flechas son el ícono `ic_play` y las pone la interfaz encima (ver ControllerDiagram); aquí solo el disco blanco
+    // de un brazo que activa un botón que no es su dirección (su nombre lo escribe el ícono o el texto de encima).
+    fun armDisc(control: PhysicalControl, armX: Float, armY: Float) {
         val button = assigned[control]
-        val color = when {
-            button == null -> Pending
-            button == control.dpadButton() -> Color.White
-            else -> Color.White
-        }
         if (button != null && button != control.dpadButton()) {
-            // Activa otro botón: un disco blanco, y su nombre lo escribe el texto encima.
             drawCircle(Ink, radius = 21f * k, center = Offset(armX * k, armY * k))
             drawCircle(Color.White, radius = 18f * k, center = Offset(armX * k, armY * k))
-        } else {
-            val path = Path().apply {
-                moveTo(ax * k, ay * k)
-                lineTo(bx * k, by * k)
-                lineTo(cx * k, cy * k)
-                close()
-            }
-            drawPath(path, color)
         }
     }
-    arrow(PhysicalControl.DPAD_UP, 75f, 105.1f, 58.4f, 133.9f, 91.6f, 133.9f, 75f, 120f)
-    arrow(PhysicalControl.DPAD_DOWN, 58.4f, 205.7f, 91.6f, 205.7f, 75f, 234.4f, 75f, 220f)
-    arrow(PhysicalControl.DPAD_LEFT, 38.9f, 152.9f, 38.9f, 186.2f, 10.1f, 169.5f, 25f, 170f)
-    arrow(PhysicalControl.DPAD_RIGHT, 111.1f, 153.4f, 111.1f, 186.6f, 139.9f, 170f, 125f, 170f)
+    armDisc(PhysicalControl.DPAD_UP, 75f, 120f)
+    armDisc(PhysicalControl.DPAD_DOWN, 75f, 220f)
+    armDisc(PhysicalControl.DPAD_LEFT, 25f, 170f)
+    armDisc(PhysicalControl.DPAD_RIGHT, 125f, 170f)
 }
 
 // ── Lista de botones del sistema ─────────────────────────────────────────────────────────────────────────────
