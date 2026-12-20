@@ -634,3 +634,7 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
 > (el compositor conserva el último frame y `PixelCopy` lo lee) y la devuelve a `CONTINUOUSLY` al reanudar. Consecuencia: en
 > N64 la vista previa de shaders del menú no se actualiza hasta reanudar. Controles: A = B del RetroPad, B = Y, Z = L2,
 > L, R, Start; los botones C van al stick derecho (no reasignable). Sin probar en dispositivo.
+
+> **PICO-8** (2026-12-20): core Retro8 (`retro8`, ~0,7 MB, descargable, GPL-3.0) como emulador por defecto. Los carts son
+> `.p8` y `.p8.png` y se cargan como los de cartucho. Botones (leídos de las descripciones de entrada del core): O = A del
+> RetroPad, X = B, cruceta y Start (menú de pausa del cart); en Controles se dibujan ○ y ✕. Sin probar en dispositivo.

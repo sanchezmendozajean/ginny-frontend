@@ -262,11 +262,12 @@ object SystemCatalog {
             // (ver RomRepository.scanFlatFiles) cuando no hay uno propio en Assets/pico8/icons/.
             embeddedIconExtensions = setOf("p8.png"),
             availableEmulators = listOf(
+                EmulatorTarget.GINNY,
                 EmulatorTarget.RETROARCH,
                 EmulatorTarget.RETROARCH_AARCH64,
                 EmulatorTarget.RETROARCH_RA32,
             ),
-            defaultEmulator = EmulatorTarget.RETROARCH,
+            defaultEmulator = EmulatorTarget.GINNY,
             retroArchCores = retroArch(
                 // fake-08 (https://github.com/jtothebell/fake-08): reimplementación open-source
                 // compatible con PICO-8, no el runtime oficial de Lexaloffle — es el único core

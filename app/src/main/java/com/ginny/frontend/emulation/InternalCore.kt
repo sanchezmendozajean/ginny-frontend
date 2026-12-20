@@ -35,6 +35,8 @@ object InternalCores {
         // romset exacto de la versión del core (los nightly cambian). Pesan ~18 MB cada uno.
         InternalCore("fbneo", "FinalBurn Neo", "fbneo_libretro_android.so", setOf(SystemId.NEOGEO, SystemId.FBNEO), 18),
         InternalCore("mame2010", "MAME 2010 (romset ~0.139)", "mame2010_libretro_android.so", setOf(SystemId.MAME), 17),
+        // PICO-8: Retro8, reimplementación libre (render por software, ~0,7 MB). Los carts son .p8 o .p8.png.
+        InternalCore("retro8", "Retro8", "retro8_libretro_android.so", setOf(SystemId.PICO8), 1),
         // Nintendo 64: Mupen64Plus-Next en su variante GLES3 (render por GPU). No necesita BIOS.
         InternalCore("mupen64plus_next_gles3", "Mupen64Plus-Next", "mupen64plus_next_gles3_libretro_android.so",
             setOf(SystemId.N64), 6, hardwareRendered = true),
@@ -58,6 +60,7 @@ object InternalCores {
         SystemId.MAME to "mame2010",
         SystemId.PS1 to "pcsx_rearmed",
         SystemId.N64 to "mupen64plus_next_gles3",
+        SystemId.PICO8 to "retro8",
     )
 
     /**

@@ -50,6 +50,7 @@ private val Emulation = listOf(
     Credit("Beetle PCE Fast (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
     Credit("Beetle NeoPop (core de libretro)", "GNU GPL-2.0", "Equipo de Mednafen y libretro"),
     Credit("PCSX ReARMed (core de libretro)", "GNU GPL-2.0", "Equipo de PCSX ReARMed y libretro"),
+    Credit("Retro8 (core de libretro)", "GNU GPL-3.0", "Jakz y libretro"),
     Credit("Mupen64Plus-Next (core de libretro)", "GNU GPL-2.0", "Equipo de Mupen64Plus y libretro"),
     Credit("FinalBurn Neo (core de libretro)", "Licencia propia · solo uso no comercial", "Equipo de FinalBurn Neo"),
     Credit("MAME 2010 (core de libretro)", "Licencia de MAME · solo uso no comercial", "Nicola Salmoria y el equipo de MAME"),
