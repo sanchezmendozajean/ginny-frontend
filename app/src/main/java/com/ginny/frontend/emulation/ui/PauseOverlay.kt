@@ -78,17 +78,6 @@ fun PauseOverlay(vm: EmulationViewModel, onHidden: () -> Unit) {
         }
     }
 
-    // Cuenta regresiva de «Presiona el botón para…»: si se acaba, se cancela la asignación.
-    LaunchedEffect(vm.listeningIndex, vm.listeningToken) {
-        if (vm.isListening) {
-            for (seconds in EmulationViewModel.LISTEN_SECONDS downTo 1) {
-                vm.listeningSeconds = seconds
-                delay(1000)
-            }
-            vm.cancelListening()
-        }
-    }
-
     LaunchedEffect(vm.message) {
         if (vm.message != null) {
             delay(PauseAnimation.MESSAGE_MS)

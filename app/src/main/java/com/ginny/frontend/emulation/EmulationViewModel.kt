@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.ginny.frontend.audio.SoundManager
 import com.ginny.frontend.data.LogicalButton
+import com.ginny.frontend.data.model.SystemId
+import com.ginny.frontend.ui.components.nextControllerControl
 
 /** Qué pantalla del menú de pausa se ve. */
 enum class PauseScreen { Main, Load, Exit, Shaders, Mapping }
@@ -78,31 +80,30 @@ class EmulationViewModel : ViewModel() {
         private set
 
     // --- Definir botones ---
+    /** El sistema que se está jugando (decide los nombres y los íconos de los botones). */
+    var mappingSystem by mutableStateOf<SystemId?>(null)
     var mappingButtons by mutableStateOf<List<RetroPadButton>>(emptyList())
     var retroMapping by mutableStateOf(RetroPadMapping.DEFAULT)
 
-    /** Teclas de la hotkey de pausa configurada: asignarlas a un botón pide confirmación. */
-    var hotkeyKeys: Set<Int> = emptySet()
-    var mappingIndex by mutableIntStateOf(0)
+    /** El control del mando que tiene el cursor en el dibujo. */
+    var mappingCursor by mutableStateOf(PhysicalControl.FACE_BOTTOM)
         private set
 
-    /** Índice de la fila que espera una pulsación (−1 = ninguna). */
-    var listeningIndex by mutableIntStateOf(-1)
+    /** El cursor está en «Restablecer», debajo del dibujo. */
+    var resetFocused by mutableStateOf(false)
         private set
-    var listeningSeconds by mutableIntStateOf(0)
 
-    /** Cambia cada vez que se reinicia la cuenta regresiva de la escucha (la UI la observa). */
-    var listeningToken by mutableIntStateOf(0)
+    /** El control cuyo botón se está eligiendo (null = se ve el dibujo). */
+    var pickingControl by mutableStateOf<PhysicalControl?>(null)
         private set
-    private var warnedHotkeyKey = -1
-
-    val isListening: Boolean get() = listeningIndex >= 0
+    var pickerIndex by mutableIntStateOf(0)
+        private set
 
     fun open() {
         screen = PauseScreen.Main
         mainIndex = 0
         warnedSaveId = null
-        cancelListening()
+        pickingControl = null
         shown = true
     }
 
@@ -118,9 +119,9 @@ class EmulationViewModel : ViewModel() {
         message = null
     }
 
-    /** Botón atrás del sistema: cancela la escucha de un botón si la hay; si no, igual que B. */
+    /** Botón atrás del sistema: igual que B. */
     fun onBack() {
-        if (isListening) cancelListening() else onButton(LogicalButton.B)
+        onButton(LogicalButton.B)
     }
 
     fun onButton(button: LogicalButton) {
@@ -161,8 +162,9 @@ class EmulationViewModel : ViewModel() {
         when (MainItems[mainIndex]) {
             MAIN_CONTINUE -> close()
             MAIN_BUTTONS -> {
-                mappingIndex = 0
-                cancelListening()
+                mappingCursor = PhysicalControl.FACE_BOTTOM
+                resetFocused = false
+                pickingControl = null
                 screen = PauseScreen.Mapping
             }
             MAIN_SHADERS -> {
@@ -229,67 +231,93 @@ class EmulationViewModel : ViewModel() {
 
     // --- Definir botones ----------------------------------------------------------------------------------------
 
-    /** Filas de la pantalla: un botón del RetroPad por fila y, al final, «Restablecer». */
-    val mappingRowCount: Int get() = mappingButtons.size + 1
+    /** Lo que se puede elegir para el control que se está asignando: los botones del sistema, «Analógico» (en un stick) y «Ninguno» (null). */
+    val pickerOptions: List<RetroPadButton?>
+        get() = buildList {
+            addAll(mappingButtons)
+            if (pickingControl?.stick != null) add(RetroPadButton.ANALOG)
+            add(null)
+        }
 
     private fun onMappingButton(button: LogicalButton) {
+        if (pickingControl != null) {
+            when (button) {
+                LogicalButton.DPAD_UP -> movePicker(-1)
+                LogicalButton.DPAD_DOWN -> movePicker(1)
+                LogicalButton.A -> pick(pickerOptions.getOrNull(pickerIndex))
+                LogicalButton.B -> { sound?.playBackSound(); pickingControl = null }
+                else -> Unit
+            }
+            return
+        }
         when (button) {
-            LogicalButton.DPAD_UP -> moveMapping(-1)
-            LogicalButton.DPAD_DOWN -> moveMapping(1)
+            LogicalButton.DPAD_UP -> moveCursor(0, -1)
+            LogicalButton.DPAD_DOWN -> moveCursor(0, 1)
+            LogicalButton.DPAD_LEFT -> moveCursor(-1, 0)
+            LogicalButton.DPAD_RIGHT -> moveCursor(1, 0)
             LogicalButton.A -> activateMapping()
             LogicalButton.B -> { sound?.playBackSound(); screen = PauseScreen.Main }
             else -> Unit
         }
     }
 
-    private fun moveMapping(delta: Int) {
-        val next = (mappingIndex + delta).coerceIn(0, mappingRowCount - 1)
-        if (next != mappingIndex) { mappingIndex = next; sound?.playFocusSound() }
+    /** Mueve el cursor del dibujo hacia una dirección; desde los controles de abajo, baja a «Restablecer». */
+    private fun moveCursor(dx: Int, dy: Int) {
+        if (resetFocused) {
+            if (dy < 0) { resetFocused = false; sound?.playFocusSound() }
+            return
+        }
+        val next = nextControllerControl(mappingCursor, dx, dy)
+        when {
+            next != null -> { mappingCursor = next; sound?.playFocusSound() }
+            dy > 0 -> { resetFocused = true; sound?.playFocusSound() }
+        }
     }
 
-    /** Toque directo sobre una fila. */
-    fun tapMapping(index: Int) {
-        mappingIndex = index
+    private fun movePicker(delta: Int) {
+        val next = (pickerIndex + delta).coerceIn(0, (pickerOptions.size - 1).coerceAtLeast(0))
+        if (next != pickerIndex) { pickerIndex = next; sound?.playFocusSound() }
+    }
+
+    /** Toque directo sobre un control del dibujo. */
+    fun tapControl(control: PhysicalControl) {
+        mappingCursor = control
+        resetFocused = false
+        activateMapping()
+    }
+
+    /** Toque directo sobre una opción de la lista de botones. */
+    fun tapPick(index: Int) {
+        pickerIndex = index
+        pick(pickerOptions.getOrNull(index))
+    }
+
+    /** Toque directo sobre «Restablecer». */
+    fun tapReset() {
+        resetFocused = true
         activateMapping()
     }
 
     private fun activateMapping() {
         sound?.playActivateSound()
-        if (mappingIndex < mappingButtons.size) {
-            startListening(mappingIndex)
-        } else {
+        if (resetFocused) {
             retroMapping = retroMapping.reset()
             actions?.saveMapping(retroMapping)
             message = "Controles restablecidos"
-        }
-    }
-
-    private fun startListening(index: Int) {
-        warnedHotkeyKey = -1
-        listeningIndex = index
-        listeningToken++
-    }
-
-    fun cancelListening() {
-        listeningIndex = -1
-        warnedHotkeyKey = -1
-    }
-
-    /** La próxima tecla física pulsada mientras se espera una asignación. Lo llama la Activity. */
-    fun onKeyCaptured(keyCode: Int) {
-        val index = listeningIndex
-        val button = mappingButtons.getOrNull(index) ?: return cancelListening()
-        if (keyCode in hotkeyKeys && warnedHotkeyKey != keyCode) {
-            // Esta tecla forma parte de la hotkey de pausa: se avisa y hay que pulsarla de nuevo para confirmar.
-            warnedHotkeyKey = keyCode
-            message = "Esa tecla forma parte de la hotkey de pausa. Púlsala otra vez para asignarla igualmente."
-            listeningToken++
             return
         }
-        retroMapping = retroMapping.with(button, keyCode)
+        val current = retroMapping.buttonFor(mappingCursor)
+        pickingControl = mappingCursor
+        pickerIndex = pickerOptions.indexOf(current).takeIf { it >= 0 } ?: 0
+    }
+
+    /** El botón elegido (null = ninguno) queda asignado al control del cursor. */
+    private fun pick(button: RetroPadButton?) {
+        val control = pickingControl ?: return
+        retroMapping = retroMapping.assign(control.keyCode(retroMapping.layout), button)
         actions?.saveMapping(retroMapping)
         sound?.playActivateSound()
-        cancelListening()
+        pickingControl = null
     }
 
     // --- Cargar (cuadrícula de partidas: SaveColumns columnas, la más reciente primero) -----------------------------
@@ -378,6 +406,5 @@ class EmulationViewModel : ViewModel() {
         val MainItems = listOf(MAIN_CONTINUE, MAIN_BUTTONS, MAIN_SHADERS, MAIN_SAVE, MAIN_LOAD, MAIN_EXIT)
         val ExitOptions = listOf("Sí", "No", "Cancelar")
         const val SaveColumns = 5
-        const val LISTEN_SECONDS = 5
     }
 }

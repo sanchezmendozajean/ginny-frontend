@@ -10,7 +10,7 @@ import com.ginny.frontend.data.model.SystemId
  * físico que lo activa por defecto. Se asigna por **posición**, como el mando original: el botón de abajo es B en el
  * RetroPad, el de la derecha A, el de la izquierda Y y el de arriba X, sea cual sea la letra que lleven en el mando.
  */
-enum class RetroPadButton(val label: String, val retroKeyCode: Int, val defaultControl: PhysicalControl) {
+enum class RetroPadButton(val label: String, val retroKeyCode: Int, val defaultControl: PhysicalControl?) {
     B("B", KeyEvent.KEYCODE_BUTTON_B, PhysicalControl.FACE_BOTTOM),
     A("A", KeyEvent.KEYCODE_BUTTON_A, PhysicalControl.FACE_RIGHT),
     Y("Y", KeyEvent.KEYCODE_BUTTON_Y, PhysicalControl.FACE_LEFT),
@@ -27,6 +27,19 @@ enum class RetroPadButton(val label: String, val retroKeyCode: Int, val defaultC
     DOWN("Abajo", KeyEvent.KEYCODE_DPAD_DOWN, PhysicalControl.DPAD_DOWN),
     LEFT("Izquierda", KeyEvent.KEYCODE_DPAD_LEFT, PhysicalControl.DPAD_LEFT),
     RIGHT("Derecha", KeyEvent.KEYCODE_DPAD_RIGHT, PhysicalControl.DPAD_RIGHT),
+
+    // Botones «virtuales»: no existen en el RetroPad (retroKeyCode −1) y ningún control los activa de fábrica.
+    /** Solo para las direcciones de un stick: el movimiento analógico pasa al core tal cual (lo normal). */
+    ANALOG("Analógico", -1, null),
+
+    /** Botones C del Nintendo 64: se envían como el stick derecho empujado en esa dirección (el core lo lee como C). */
+    C_UP("C arriba", -1, null),
+    C_DOWN("C abajo", -1, null),
+    C_LEFT("C izquierda", -1, null),
+    C_RIGHT("C derecha", -1, null);
+
+    /** true si no es un botón del RetroPad: la Activity lo traduce (stick analógico o botones C). */
+    val isVirtual: Boolean get() = retroKeyCode < 0
 }
 
 /**
@@ -58,6 +71,14 @@ data class RetroPadMapping(
 
     /** El botón que activa [control] (null si no activa ninguno). */
     fun buttonFor(control: PhysicalControl): RetroPadButton? = table[control.keyCode(layout)]
+
+    /** El botón que activa la dirección [direction] del stick [stick] (por defecto, [RetroPadButton.ANALOG]). */
+    fun stickButton(stick: Stick, direction: StickDirection): RetroPadButton? =
+        table[PhysicalControl.stickControl(stick, direction).keyCode(layout)]
+
+    /** true si el stick manda su movimiento analógico al core tal cual: sus cuatro direcciones están en «Analógico». */
+    fun isAnalogPassthrough(stick: Stick): Boolean =
+        StickDirection.entries.all { stickButton(stick, it) == RetroPadButton.ANALOG }
 
     /** Las teclas que activan [button]. */
     fun keyCodesFor(button: RetroPadButton): List<Int> = table.filterValues { it == button }.keys.toList()
@@ -120,7 +141,10 @@ data class RetroPadMapping(
 
         /** Tecla → botón del mando original, según la distribución. */
         private fun defaultTable(layout: ButtonLayout, systemId: SystemId?): Map<Int, RetroPadButton> {
-            val table = RetroPadButton.entries.associateBy { it.defaultControl.keyCode(layout) }.toMutableMap()
+            val table = RetroPadButton.entries
+                .mapNotNull { button -> button.defaultControl?.let { it.keyCode(layout) to button } }.toMap().toMutableMap()
+            // Las direcciones de los sticks pasan el movimiento analógico al core mientras no se asigne otra cosa.
+            PhysicalControl.entries.filter { it.stick != null }.forEach { table[it.keyCode(layout)] = RetroPadButton.ANALOG }
             factoryChanges(systemId).forEach { (control, button) ->
                 val code = control.keyCode(layout)
                 if (button == null) table.remove(code) else table[code] = button
@@ -145,6 +169,13 @@ data class RetroPadMapping(
                 PhysicalControl.FACE_LEFT to RetroPadButton.B,
                 PhysicalControl.FACE_TOP to RetroPadButton.Y,
                 PhysicalControl.FACE_RIGHT to RetroPadButton.X,
+            )
+            // Nintendo 64: A abajo y B a la izquierda (B e Y del RetroPad); C arriba y C abajo en los botones de arriba y de la
+            // derecha; R2 sin botón (en este core cambia el modo de los botones C). C izquierda y derecha: el stick derecho.
+            SystemId.N64 -> mapOf(
+                PhysicalControl.FACE_TOP to RetroPadButton.C_UP,
+                PhysicalControl.FACE_RIGHT to RetroPadButton.C_DOWN,
+                PhysicalControl.R2 to null,
             )
             else -> emptyMap()
         }
@@ -226,6 +257,7 @@ data class RetroPadMapping(
                 // Nintendo 64: A (RetroPad B), B (Y), Z (L2), L, R y Start. Los botones C van al stick derecho (analógico).
                 SystemId.N64 -> listOf(
                     RetroPadButton.B, RetroPadButton.Y, RetroPadButton.L2, RetroPadButton.L, RetroPadButton.R, RetroPadButton.START,
+                    RetroPadButton.C_UP, RetroPadButton.C_DOWN, RetroPadButton.C_LEFT, RetroPadButton.C_RIGHT,
                 ) + dpad
                 SystemId.SNES -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
@@ -237,8 +269,15 @@ data class RetroPadMapping(
                 ) + common
                 // Master System y Game Gear: botones 1 y 2 (Genesis Plus GX los recibe como B y A) y Start / Pause.
                 SystemId.MASTERSYSTEM, SystemId.GAMEGEAR -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
-                else -> RetroPadButton.entries.toList()
+                else -> RetroPadButton.entries.filter { !it.isVirtual }
             }
+        }
+
+        /** Si [systemId] usa el stick analógico [stick] (el botón «Analógico» solo hace algo en esos). */
+        fun usesAnalog(systemId: SystemId?, stick: Stick): Boolean = when (systemId) {
+            SystemId.PS1, SystemId.N64 -> true
+            SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE -> stick == Stick.LEFT
+            else -> false
         }
 
         /**
@@ -289,6 +328,10 @@ data class RetroPadMapping(
                     RetroPadButton.B -> "A"
                     RetroPadButton.Y -> "B"
                     RetroPadButton.L2 -> "Z"
+                    RetroPadButton.C_UP -> "CU"
+                    RetroPadButton.C_DOWN -> "CD"
+                    RetroPadButton.C_LEFT -> "CL"
+                    RetroPadButton.C_RIGHT -> "CR"
                     else -> button.label
                 }
                 SystemId.MASTERSYSTEM, SystemId.GAMEGEAR -> when (button) {

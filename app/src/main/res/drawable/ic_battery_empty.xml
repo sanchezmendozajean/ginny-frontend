@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generado desde "Iconos del sistema/" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<!-- Generado desde "Iconos del sistema/ic_battery_empty.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
     <path
-        android:pathData="M40,4h20v6.5h-20z"
-        android:fillColor="#FF000000"
+        android:pathData="M60,10.5 L60,4 L40,4 L40,10.5 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M60,10.5 L60,4 L40,4 L40,10.5 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M31.0147,10.5h37.9706a11.0147,11.0147 0 0 1 11.0147,11.0147v63.4706a11.0147,11.0147 0 0 1 -11.0147,11.0147h-37.9706a11.0147,11.0147 0 0 1 -11.0147,-11.0147v-63.4706a11.0147,11.0147 0 0 1 11.0147,-11.0147z"
+        android:pathData="M68.985,96 L31.014,96 C24.931,96 20,91.069 20,84.986 L20,21.515 C20,15.432 24.931,10.5 31.014,10.5 L68.985,10.5 C75.068,10.5 80,15.432 80,21.515 L80,84.986 C80,91.069 75.068,96 68.985,96 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"

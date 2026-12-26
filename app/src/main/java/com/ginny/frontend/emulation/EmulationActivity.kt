@@ -110,8 +110,18 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
     /** El core dio un error al cargar: la marca de «arrancando con core importado» se conserva para avisar al volver. */
     private var coreError = false
 
-    /** Teclas RetroPad que se enviaron al core y siguen pulsadas (para soltarlas al pausar). */
-    private val pressedRetroKeys = mutableSetOf<Int>()
+    /**
+     * Qué botón del RetroPad (o botón virtual) mantiene pulsado cada «fuente»: una tecla física o una dirección de stick
+     * digitalizada. Un botón sigue pulsado mientras alguna fuente lo mantenga (el mismo botón puede estar en varios controles).
+     */
+    private val buttonSources = HashMap<RetroPadButton, MutableSet<Int>>()
+
+    /** Con qué botón se pulsó cada fuente (el mapeo no cambia mientras se juega, pero así la suelta siempre coincide). */
+    private val sourceButton = HashMap<Int, RetroPadButton>()
+
+    /** Stick derecho: lo que manda el stick físico y lo que piden los botones C del Nintendo 64 (se envía uno u otro). */
+    private var physicalRight = Pair(0f, 0f)
+    private var virtualRight = Pair(0f, 0f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -231,8 +241,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
             hotkey = PauseHotkey(preset.keys)
             vm.activeShader = shader
             vm.retroMapping = retroMapping
+            vm.mappingSystem = systemId
             vm.mappingButtons = RetroPadMapping.buttonsFor(systemId)
-            vm.hotkeyKeys = preset.keys
             val (romFile, sramBytes) = prepared.getOrElse { e ->
                 Log.e(TAG, "No se pudo leer el ROM", e)
                 fail("No se pudo abrir el juego: ${e.message ?: e.javaClass.simpleName}")
@@ -322,8 +332,11 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     /** Suelta todo lo que el core crea pulsado, para que el juego no se quede con un botón «atascado» al pausar. */
     private fun releaseInputs(view: GLRetroView) {
-        pressedRetroKeys.forEach { view.sendKeyEvent(KeyEvent.ACTION_UP, it, 0) }
-        pressedRetroKeys.clear()
+        buttonSources.keys.filter { !it.isVirtual }.forEach { view.sendKeyEvent(KeyEvent.ACTION_UP, it.retroKeyCode, 0) }
+        buttonSources.clear()
+        sourceButton.clear()
+        physicalRight = Pair(0f, 0f)
+        virtualRight = Pair(0f, 0f)
         view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f, 0)
         view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, 0)
         view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, 0f, 0f, 0)
@@ -413,11 +426,6 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         val code = event.keyCode
         val down = event.action == KeyEvent.ACTION_DOWN
 
-        // «Definir botones» esperando una tecla: lo siguiente que se pulse se asigna (Atrás del sistema cancela).
-        if (vm.shown && vm.isListening && code != KeyEvent.KEYCODE_BACK) {
-            if (down && event.repeatCount == 0) vm.onKeyCaptured(code)
-            return true
-        }
         if (code == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (down && !vm.shown) pauseGame()
             return true
@@ -443,12 +451,89 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         }
         val view = retroView ?: return true
         if (event.repeatCount == 0) {
-            val retroKey = retroMapping.buttonForKeyCode(code)?.retroKeyCode ?: return true // tecla sin asignar
+            val button = retroMapping.buttonForKeyCode(code) ?: return true // tecla sin asignar
             val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
-            if (down) pressedRetroKeys.add(retroKey) else pressedRetroKeys.remove(retroKey)
-            view.sendKeyEvent(event.action, retroKey, port)
+            if (down) pressButton(view, code, button, port) else releaseSource(view, code, port)
         }
         return true
+    }
+
+    /** Una fuente (tecla o dirección de stick) pulsa [button]. Pasa al core solo cuando es la primera que lo pulsa. */
+    private fun pressButton(view: GLRetroView, source: Int, button: RetroPadButton, port: Int) {
+        val previous = sourceButton[source]
+        if (previous == button) return
+        if (previous != null) releaseSource(view, source, port)
+        sourceButton[source] = button
+        val sources = buttonSources.getOrPut(button) { mutableSetOf() }
+        val first = sources.isEmpty()
+        sources.add(source)
+        if (first) sendButton(view, button, down = true, port = port)
+    }
+
+    /** La fuente suelta lo que tenía pulsado; el botón se suelta en el core cuando ya no queda ninguna fuente que lo pulse. */
+    private fun releaseSource(view: GLRetroView, source: Int, port: Int) {
+        val button = sourceButton.remove(source) ?: return
+        val sources = buttonSources[button] ?: return
+        sources.remove(source)
+        if (sources.isEmpty()) {
+            buttonSources.remove(button)
+            sendButton(view, button, down = false, port = port)
+        }
+    }
+
+    private fun sendButton(view: GLRetroView, button: RetroPadButton, down: Boolean, port: Int) {
+        when {
+            button == RetroPadButton.ANALOG -> Unit // solo tiene sentido en un stick; ahí no se digitaliza
+            button.isVirtual -> updateCButtons(view, port)
+            else -> view.sendKeyEvent(if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, button.retroKeyCode, port)
+        }
+    }
+
+    /** Los botones C del Nintendo 64 se envían como el stick derecho empujado a fondo: el core lee ese stick como los C. */
+    private fun updateCButtons(view: GLRetroView, port: Int) {
+        fun held(button: RetroPadButton) = if (button in buttonSources) 1f else 0f
+        virtualRight = Pair(held(RetroPadButton.C_RIGHT) - held(RetroPadButton.C_LEFT), held(RetroPadButton.C_DOWN) - held(RetroPadButton.C_UP))
+        sendRightStick(view, port)
+    }
+
+    private fun sendRightStick(view: GLRetroView, port: Int) {
+        val (x, y) = if (virtualRight.first != 0f || virtualRight.second != 0f) virtualRight else physicalRight
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y, port)
+    }
+
+    /**
+     * Un stick. Si sus cuatro direcciones están en «Analógico» (lo normal), el movimiento pasa al core tal cual. Si el
+     * usuario asignó alguna a un botón, el stick deja de ser analógico y cada dirección empujada a más de la mitad
+     * pulsa su botón.
+     */
+    private fun handleStick(view: GLRetroView, stick: Stick, x: Float, y: Float, port: Int) {
+        val layout = retroMapping.layout
+        fun source(direction: StickDirection) = PhysicalControl.stickControl(stick, direction).keyCode(layout)
+        if (retroMapping.isAnalogPassthrough(stick)) {
+            StickDirection.entries.forEach { releaseSource(view, source(it), port) }
+            if (stick == Stick.LEFT) {
+                view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y, port)
+            } else {
+                physicalRight = Pair(x, y)
+                sendRightStick(view, port)
+            }
+            return
+        }
+        if (stick == Stick.LEFT) {
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, port)
+        } else {
+            physicalRight = Pair(0f, 0f)
+            sendRightStick(view, port)
+        }
+        fun direction(direction: StickDirection, active: Boolean) {
+            val button = retroMapping.stickButton(stick, direction)
+            if (active && button != null && button != RetroPadButton.ANALOG) pressButton(view, source(direction), button, port)
+            else releaseSource(view, source(direction), port)
+        }
+        direction(StickDirection.UP, y < -AXIS_THRESHOLD)
+        direction(StickDirection.DOWN, y > AXIS_THRESHOLD)
+        direction(StickDirection.LEFT, x < -AXIS_THRESHOLD)
+        direction(StickDirection.RIGHT, x > AXIS_THRESHOLD)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
@@ -464,8 +549,8 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
         if (view != null) {
             val port = ((event.device?.controllerNumber ?: 1) - 1).coerceAtLeast(0)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), port)
-            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), port)
-            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), port)
+            handleStick(view, Stick.LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), port)
+            handleStick(view, Stick.RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), port)
         }
         return true
     }
@@ -475,7 +560,6 @@ class EmulationActivity : ComponentActivity(), EmulationViewModel.Actions {
 
     /** Convierte los ejes de cruceta / stick en pulsaciones de cruceta del menú (una por cada cambio de dirección). */
     private fun navigateMenuWithAxes(event: MotionEvent) {
-        if (vm.isListening) return // «Definir botones» espera una tecla: la cruceta no debe mover el cursor
         fun direction(value: Float) = when {
             value > AXIS_THRESHOLD -> 1
             value < -AXIS_THRESHOLD -> -1

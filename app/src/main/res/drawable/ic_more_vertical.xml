@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generado desde "Iconos del sistema/" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<!-- Generado desde "Iconos del sistema/ic_more_vertical.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
     <path
-        android:pathData="M38,16a12,12 0 1 0 24,0a12,12 0 1 0 -24,0z"
+        android:pathData="M62,16.001 C62,22.628 56.627,28.001 50,28.001 C43.373,28.001 38,22.628 38,16.001 C38,9.373 43.373,4.001 50,4.001 C56.627,4.001 62,9.373 62,16.001 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M38,50a12,12 0 1 0 24,0a12,12 0 1 0 -24,0z"
+        android:pathData="M62,50.001 C62,56.628 56.627,62.001 50,62.001 C43.373,62.001 38,56.628 38,50.001 C38,43.373 43.373,38.001 50,38.001 C56.627,38.001 62,43.373 62,50.001 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M38,84a12,12 0 1 0 24,0a12,12 0 1 0 -24,0z"
+        android:pathData="M62,84.001 C62,90.628 56.627,96.001 50,96.001 C43.373,96.001 38,90.628 38,84.001 C38,77.373 43.373,72.001 50,72.001 C56.627,72.001 62,77.373 62,84.001 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"

@@ -646,3 +646,21 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
 > abrir, la BIOS se copia también a `bios/dc/`, donde Flycast la busca. Las memorias VMU se guardan en `saves/<sistema>/`
 > como archivos aparte y **no** se reflejan en la Carpeta de Usuario (el espejo solo copia la SRAM). Botones: A, B, X, Y por
 > posición, gatillos L2/R2, Start y stick izquierdo; sin probar en dispositivo.
+
+> **Controles: sticks configurables, botones C y «Definir botones» con el mando** (2026-12-26):
+> - **Íconos:** los 51 vectores (`ic_*`, `ic_pad_*`, `ic_layout_*`) se regeneraron desde `arte/Iconos del sistema/` con
+>   `scratchpad`-script propio (los SVG nuevos traen un rect blanco de fondo y transformaciones anidadas, que `tools/svg2vd.js`
+>   no entiende). Nuevos: `ic_pad_l`/`ic_pad_r` (hombros L y R), `ic_pad_cu/cd/cl/cr` (botones C), `ic_internet`, `ic_trash`.
+> - **Dibujo:** `arte/controles.svg` ahora mide 550 × 330 e incluye las cuatro direcciones de cada stick. El dibujo y su lista de
+>   zonas viven en `ui/components/ControllerDiagram.kt` (lo usan Configuración > Controles y el menú de pausa del juego).
+> - **Sticks:** cada dirección es un `PhysicalControl` (`LS_*`, `RS_*`) con un código «virtual» (`STICK_KEY_BASE` + n) que se guarda
+>   igual que las teclas. Su valor por defecto es el botón virtual `ANALOG` (el movimiento pasa al core tal cual). Si el usuario asigna
+>   un botón a alguna dirección, ese stick deja de ser analógico y sus direcciones pulsan botones (umbral 0,5).
+> - **Botones C del N64:** `C_UP/DOWN/LEFT/RIGHT` son virtuales: se envían como el stick derecho empujado a fondo (el core lo lee como
+>   los C). De fábrica: C arriba en el botón de arriba y C abajo en el de la derecha; R2 queda libre.
+> - **Entrada (`EmulationActivity`):** cada botón del RetroPad lo mantienen varias «fuentes» (teclas o direcciones de stick); se suelta en el
+>   core cuando ya no queda ninguna.
+> - **Definir botones en el juego:** muestra el mismo dibujo con lo asignado. La cruceta mueve el cursor, A (o tocar) abre la lista de
+>   botones del sistema (más «Analógico» en un stick y «Ninguno») y «Restablecer» queda debajo del dibujo. Se quitó la asignación «pulsa
+>   la tecla» con cuenta regresiva.
+> - Sin compilar ni probar en el dispositivo.

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generado desde "Iconos del sistema/" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<!-- Generado desde "Iconos del sistema/ic_arrow.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
     <path
-        android:pathData="M18.922,98.778,90.0138,57.7331a8.9294,8.9294,0,0,0,0-15.4662L18.922,1.222a8.9317,8.9317,0,0,0-13.1835,9.66A186.7273,186.7273,0,0,1,10.1787,50a186.7273,186.7273,0,0,1-4.44,39.1176A8.9317,8.9317,0,0,0,18.922,98.778Z"
+        android:pathData="M18.922,98.778 L90.014,57.733 C95.967,54.296 95.967,45.704 90.014,42.267 L18.922,1.222 C12.196,-2.661 4.086,3.294 5.738,10.882 C8.046,21.48 10.179,35.262 10.179,50 C10.179,64.738 8.046,78.52 5.738,89.118 C4.086,96.706 12.196,102.661 18.922,98.778 Z"
         android:fillColor="#FF000000" />
 </vector>

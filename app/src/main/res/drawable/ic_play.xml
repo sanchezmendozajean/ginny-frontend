@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generado desde "Iconos del sistema/" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<!-- Generado desde "Iconos del sistema/ic_play.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
     <path
-        android:pathData="M37.5219,93.2894,82.4874,67.3286a20.0094,20.0094,0,0,0,0-34.6572L37.5219,6.7106A20.0093,20.0093,0,0,0,7.5079,24.0392V75.9608A20.0093,20.0093,0,0,0,37.5219,93.2894Z"
+        android:pathData="M37.522,93.29 L82.487,67.329 C95.827,59.628 95.827,40.374 82.487,32.672 L37.522,6.711 C24.182,-0.99 7.508,8.637 7.508,24.04 L7.508,75.961 C7.508,91.365 24.182,100.992 37.522,93.29 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
-        android:strokeMiterLimit="10" />
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
 </vector>

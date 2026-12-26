@@ -1,33 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generado desde "Iconos del sistema/" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<!-- Generado desde "Iconos del sistema/ic_buttons.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
     <path
-        android:pathData="M64,50a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z"
-        android:fillColor="#FF000000"
+        android:pathData="M68.687,38.687 C74.935,32.438 85.066,32.438 91.314,38.687 C97.562,44.935 97.562,55.066 91.314,61.314 C85.066,67.562 74.935,67.562 68.687,61.314 C62.438,55.066 62.438,44.935 68.687,38.687 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M68.687,38.687 C74.935,32.438 85.066,32.438 91.314,38.687 C97.562,44.935 97.562,55.066 91.314,61.314 C85.066,67.562 74.935,67.562 68.687,61.314 C62.438,55.066 62.438,44.935 68.687,38.687 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M34,80a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z"
-        android:fillColor="#FF000000"
+        android:pathData="M38.687,91.314 C32.438,85.066 32.438,74.935 38.687,68.687 C44.935,62.438 55.066,62.438 61.314,68.687 C67.562,74.935 67.562,85.066 61.314,91.314 C55.066,97.562 44.935,97.562 38.687,91.314 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M38.687,91.314 C32.438,85.066 32.438,74.935 38.687,68.687 C44.935,62.438 55.066,62.438 61.314,68.687 C67.562,74.935 67.562,85.066 61.314,91.314 C55.066,97.562 44.935,97.562 38.687,91.314 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M34,20a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z"
-        android:fillColor="#FF000000"
+        android:pathData="M38.687,31.314 C32.438,25.066 32.438,14.935 38.687,8.687 C44.935,2.438 55.066,2.438 61.314,8.687 C67.562,14.935 67.562,25.066 61.314,31.314 C55.066,37.562 44.935,37.562 38.687,31.314 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M38.687,31.314 C32.438,25.066 32.438,14.935 38.687,8.687 C44.935,2.438 55.066,2.438 61.314,8.687 C67.562,14.935 67.562,25.066 61.314,31.314 C55.066,37.562 44.935,37.562 38.687,31.314 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
-        android:pathData="M4,50a16,16 0 1 0 32,0a16,16 0 1 0 -32,0z"
+        android:pathData="M8.687,61.314 C2.438,55.066 2.438,44.935 8.687,38.687 C14.935,32.438 25.066,32.438 31.314,38.687 C37.562,44.935 37.562,55.066 31.314,61.314 C25.066,67.562 14.935,67.562 8.687,61.314 Z"
         android:strokeColor="#FF000000"
         android:strokeWidth="8"
         android:strokeLineCap="round"
