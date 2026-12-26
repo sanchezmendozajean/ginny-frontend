@@ -189,7 +189,7 @@ fun ControllerDiagram(
     onTap: (PhysicalControl) -> Unit,
     modifier: Modifier = Modifier,
     cursor: PhysicalControl? = null,
-    spotModifier: (PhysicalControl) -> Modifier = { Modifier },
+    spotModifier: @Composable (PhysicalControl) -> Modifier = { Modifier },
 ) {
     // Qué botón del sistema activa cada control (solo los botones que tiene el mando original de ese sistema; en un
     // stick también vale «Analógico», si el sistema usa ese stick).
