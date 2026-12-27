@@ -242,16 +242,22 @@ data class RetroPadMapping(
                 SystemId.NGP, SystemId.NGPC -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.START) + dpad
                 // PICO-8: O (RetroPad A) y X (RetroPad B), la cruceta y Start (menú de pausa del cart). Ids leídos del core.
                 SystemId.PICO8 -> listOf(RetroPadButton.A, RetroPadButton.B, RetroPadButton.START) + dpad
-                // Dreamcast / Naomi / Atomiswave (Flycast): A, B, X, Y por posición (B, A, Y, X del RetroPad), gatillos L2/R2,
-                // Start y cruceta; el stick izquierdo es analógico. Los arcade añaden Select (moneda). Convención de Flycast, no
-                // verificada en el binario.
+                // Dreamcast (Flycast): A, B, X, Y por posición (B, A, Y, X del RetroPad), gatillos L y R (L2/R2), Start y cruceta;
+                // el stick izquierdo es analógico. Sin Select. Verificado en el código de Flycast (dc_joymap y sus descripciones).
                 SystemId.DREAMCAST -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
                     RetroPadButton.L2, RetroPadButton.R2, RetroPadButton.START,
                 ) + dpad
-                SystemId.NAOMI, SystemId.ATOMISWAVE -> listOf(
+                // Naomi (Flycast, nao_joymap): botones 1 a 8 = B, A, Y, X, R, L, R2 y L2 del RetroPad; Select es la moneda.
+                SystemId.NAOMI -> listOf(
                     RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X,
-                    RetroPadButton.L2, RetroPadButton.R2, RetroPadButton.SELECT, RetroPadButton.START,
+                    RetroPadButton.R, RetroPadButton.L, RetroPadButton.R2, RetroPadButton.L2,
+                    RetroPadButton.SELECT, RetroPadButton.START,
+                ) + dpad
+                // Atomiswave (Flycast, aw_joymap): solo cinco botones (1 a 5 = B, A, Y, X y R) más moneda y Start.
+                SystemId.ATOMISWAVE -> listOf(
+                    RetroPadButton.B, RetroPadButton.A, RetroPadButton.Y, RetroPadButton.X, RetroPadButton.R,
+                    RetroPadButton.SELECT, RetroPadButton.START,
                 ) + dpad
                 SystemId.GBA -> listOf(RetroPadButton.B, RetroPadButton.A, RetroPadButton.L, RetroPadButton.R) + common
                 // Nintendo 64: A (RetroPad B), B (Y), Z (L2), L, R y Start. Los botones C van al stick derecho (analógico).
@@ -317,14 +323,27 @@ data class RetroPadMapping(
                     else -> button.label
                 }
                 SystemId.NGP, SystemId.NGPC -> if (button == RetroPadButton.START) "Option" else button.label
-                // Los gatillos de estos sistemas se llaman L y R (el core los recibe como L2 y R2 del RetroPad).
-                SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE -> when (button) {
+                // Dreamcast: los gatillos se llaman L y R (el core los recibe como L2 y R2 del RetroPad).
+                SystemId.DREAMCAST -> when (button) {
                     RetroPadButton.B -> "A"
                     RetroPadButton.A -> "B"
                     RetroPadButton.Y -> "X"
                     RetroPadButton.X -> "Y"
                     RetroPadButton.L2 -> "L"
                     RetroPadButton.R2 -> "R"
+                    else -> button.label
+                }
+                // Naomi y Atomiswave son placas arcade: botones numerados (1 a 8 y 1 a 5) y moneda; no hay gatillos L y R.
+                SystemId.NAOMI, SystemId.ATOMISWAVE -> when (button) {
+                    RetroPadButton.B -> "1"
+                    RetroPadButton.A -> "2"
+                    RetroPadButton.Y -> "3"
+                    RetroPadButton.X -> "4"
+                    RetroPadButton.R -> "5"
+                    RetroPadButton.L -> "6"
+                    RetroPadButton.R2 -> "7"
+                    RetroPadButton.L2 -> "8"
+                    RetroPadButton.SELECT -> "Coin"
                     else -> button.label
                 }
                 SystemId.PICO8 -> when (button) {
@@ -352,10 +371,10 @@ data class RetroPadMapping(
                     RetroPadButton.A -> "B"
                     RetroPadButton.Y -> "C"
                     RetroPadButton.X -> "D"
-                    RetroPadButton.SELECT -> "Moneda"
+                    RetroPadButton.SELECT -> "Coin"
                     else -> button.label
                 }
-                SystemId.FBNEO, SystemId.MAME -> if (button == RetroPadButton.SELECT) "Moneda" else button.label
+                SystemId.FBNEO, SystemId.MAME -> if (button == RetroPadButton.SELECT) "Coin" else button.label
                 else -> button.label
             }
         }
