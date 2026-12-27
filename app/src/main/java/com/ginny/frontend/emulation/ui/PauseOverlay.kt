@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import com.ginny.frontend.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -154,6 +159,8 @@ internal fun PauseRow(
     trailingMuted: Boolean = true,
     /** La pantalla de una consola portátil mide unos 470 dp de alto: las filas son bajas para que quepan 6 + título. */
     rowHeight: Dp = 40.dp,
+    /** Ícono (de `res/drawable`) que va antes del texto, del mismo color que él. */
+    icon: Int? = null,
 ) {
     val palette = GinnyThemes.current
     val accentText = palette.accent.adjust(lightness = 0.45f)
@@ -166,6 +173,15 @@ internal fun PauseRow(
             .pointerInput(onClick) { detectTapGestures { onClick() } }
             .padding(horizontal = 12.dp),
     ) {
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = if (highlighted) accentText else palette.ink,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         Text(
             text = label,
             fontFamily = GinnyFont,
@@ -186,6 +202,17 @@ internal fun PauseRow(
     }
 }
 
+/** El ícono de cada opción del menú de pausa (los textos son los de [EmulationViewModel.MainItems]). */
+private fun mainIcon(label: String): Int? = when (label) {
+    "Continuar" -> R.drawable.ic_play
+    "Definir botones" -> R.drawable.ic_gamepad
+    "Shaders" -> R.drawable.ic_pencil
+    "Guardar" -> R.drawable.ic_save
+    "Cargar" -> R.drawable.ic_load
+    "Salir" -> R.drawable.ic_back
+    else -> null
+}
+
 @Composable
 private fun MainMenu(vm: EmulationViewModel) {
     val palette = GinnyThemes.current
@@ -204,7 +231,7 @@ private fun MainMenu(vm: EmulationViewModel) {
         }
         Column {
             EmulationViewModel.MainItems.forEachIndexed { index, label ->
-                PauseRow(label = label, highlighted = index == vm.mainIndex, onClick = { vm.tapMain(index) })
+                PauseRow(label = label, highlighted = index == vm.mainIndex, onClick = { vm.tapMain(index) }, icon = mainIcon(label))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {

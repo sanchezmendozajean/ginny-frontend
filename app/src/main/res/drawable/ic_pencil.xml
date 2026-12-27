@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_pencil.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M90.552,72.199 C100.435,82.589 83.62,89.008 99.14,93.365 C100.823,93.838 100.197,97.063 97.743,97.828 C83.984,102.115 73.496,98.217 68.605,93.075 C62.84,87.014 63.08,77.428 69.141,71.664 C75.201,65.898 84.787,66.139 90.552,72.199 Z M47.546,69.486 C42.428,64.106 -4.905,5.607 0.476,0.489 C5.856,-4.629 61.914,45.571 67.032,50.951 C72.151,56.333 71.938,64.844 66.556,69.962 C61.176,75.081 52.664,74.868 47.546,69.486 Z"
+        android:fillColor="#FF000000" />
+</vector>

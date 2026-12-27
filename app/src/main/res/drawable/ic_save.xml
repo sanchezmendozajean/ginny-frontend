@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_save.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M68.781,3.884 C68.806,3.884 68.833,3.884 68.86,3.884 C71.044,3.89 71.851,6.723 70.063,7.978 C63.405,12.657 60.172,20.894 60.172,30.271 L62.493,30.271 C69.947,30.271 74.605,38.349 70.882,44.796 L67.374,50.879 L64.257,56.276 L58.317,66.562 C54.585,73.018 45.27,73.018 41.539,66.562 L28.973,44.796 C25.25,38.349 29.908,30.271 37.361,30.271 L39.683,30.271 C39.683,15.702 54.202,3.884 68.781,3.884 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="7.479"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M0,87.5 C0,80.596 5.597,75 12.5,75 L87.5,75 C94.404,75 100,80.596 100,87.5 L100,87.5 C100,94.403 94.404,100 87.5,100 L12.5,100 C5.597,100 0,94.403 0,87.5 Z M95.5,87.5 C95.5,91.642 92.142,95 88,95 C83.858,95 80.5,91.642 80.5,87.5 C80.5,83.357 83.858,80 88,80 C92.142,80 95.5,83.357 95.5,87.5 Z"
+        android:fillColor="#FF000000" />
+</vector>
