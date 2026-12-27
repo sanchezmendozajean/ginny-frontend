@@ -666,3 +666,5 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
 > - Sin compilar ni probar en el dispositivo.
 
 > **Íconos de stick en Controles (2026-12-27):** las direcciones de los sticks usan la familia `ic_left_stick_*` / `ic_right_stick_*` (anillo con «L» o «R» y un punto en la dirección), convertida a `ic_pad_ls_*` / `ic_pad_rs_*`. La cruceta sigue con `ic_play` girado. Gris si el stick no se usa en el sistema; blanco si activa su dirección.
+
+> **Etiquetas de Controles (2026-12-27):** en Dreamcast, Naomi y Atomiswave los gatillos se llaman L y R (el core los recibe como L2 y R2 del RetroPad), así que el mando y el selector muestran los íconos L y R. En el selector de un stick, la opción que deja el movimiento analógico se llama «Stick izquierdo» o «Stick derecho» (`RetroPadMapping.pickerLabel`) en vez de «Analógico».

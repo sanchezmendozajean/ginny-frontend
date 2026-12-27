@@ -83,7 +83,7 @@ fun ButtonMappingScreen(vm: EmulationViewModel) {
     }
 }
 
-/** La lista de botones del sistema (más «Analógico» en un stick y «Ninguno») para el control [control]. */
+/** La lista de botones del sistema (más «Stick izquierdo/derecho» en un stick y «Ninguno») para el control [control]. */
 @Composable
 private fun PickerPanel(vm: EmulationViewModel, systemId: SystemId, control: PhysicalControl) {
     val options = vm.pickerOptions
@@ -101,6 +101,7 @@ private fun PickerPanel(vm: EmulationViewModel, systemId: SystemId, control: Phy
                 PickerRow(
                     button = button,
                     systemId = systemId,
+                    control = control,
                     highlighted = index == vm.pickerIndex,
                     chosen = button == current,
                     onClick = { vm.tapPick(index) },
@@ -116,10 +117,10 @@ private fun PickerPanel(vm: EmulationViewModel, systemId: SystemId, control: Phy
 
 /** Una opción de la lista: el ícono del botón (o su nombre, si no tiene) y ✓ si es el que activa el control ahora. */
 @Composable
-private fun PickerRow(button: RetroPadButton?, systemId: SystemId, highlighted: Boolean, chosen: Boolean, onClick: () -> Unit) {
+private fun PickerRow(button: RetroPadButton?, systemId: SystemId, control: PhysicalControl, highlighted: Boolean, chosen: Boolean, onClick: () -> Unit) {
     val palette = GinnyThemes.current
     val accentText = palette.accent.adjust(lightness = 0.45f)
-    val label = if (button == null) "Ninguno" else RetroPadMapping.nativeLabel(systemId, button)
+    val label = if (button == null) "Ninguno" else RetroPadMapping.pickerLabel(systemId, button, control)
     val icon = if (button == null) null else padIconFor(label)
     val arrow = arrowDegreesFor(label)
     Row(

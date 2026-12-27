@@ -163,7 +163,7 @@ private fun ControlPickerDialog(
         // Los botones se acomodan en las filas que hagan falta; los de solo ícono son estrechos para no dejar huecos.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             buttons.forEach { button ->
-                val label = RetroPadMapping.nativeLabel(systemId, button)
+                val label = RetroPadMapping.pickerLabel(systemId, button, control)
                 val icon = padIconFor(label)
                 val arrow = arrowDegreesFor(label)
                 val slot: (@Composable (Color) -> Unit)? = when {

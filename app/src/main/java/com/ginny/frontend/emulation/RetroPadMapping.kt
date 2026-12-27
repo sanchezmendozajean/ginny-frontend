@@ -280,6 +280,11 @@ data class RetroPadMapping(
             else -> false
         }
 
+        /** El texto de una opción de la lista de un control: «Stick izquierdo/derecho» para [RetroPadButton.ANALOG]; si no, su nombre en el sistema. */
+        fun pickerLabel(systemId: SystemId, button: RetroPadButton, control: PhysicalControl): String =
+            if (button == RetroPadButton.ANALOG) (if (control.stick == Stick.RIGHT) "Stick derecho" else "Stick izquierdo")
+            else nativeLabel(systemId, button)
+
         /**
          * Cómo se llama [button] en el mando original de [systemId] (en la PlayStation, ✕ ○ □ △; en PC Engine, I y II; en las
          * recreativas, «Moneda»…). Es solo texto para la interfaz: lo que recibe el core sigue siendo el botón del RetroPad.
@@ -312,11 +317,14 @@ data class RetroPadMapping(
                     else -> button.label
                 }
                 SystemId.NGP, SystemId.NGPC -> if (button == RetroPadButton.START) "Option" else button.label
+                // Los gatillos de estos sistemas se llaman L y R (el core los recibe como L2 y R2 del RetroPad).
                 SystemId.DREAMCAST, SystemId.NAOMI, SystemId.ATOMISWAVE -> when (button) {
                     RetroPadButton.B -> "A"
                     RetroPadButton.A -> "B"
                     RetroPadButton.Y -> "X"
                     RetroPadButton.X -> "Y"
+                    RetroPadButton.L2 -> "L"
+                    RetroPadButton.R2 -> "R"
                     else -> button.label
                 }
                 SystemId.PICO8 -> when (button) {
