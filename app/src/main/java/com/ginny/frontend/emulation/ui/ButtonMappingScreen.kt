@@ -60,13 +60,16 @@ fun ButtonMappingScreen(vm: EmulationViewModel) {
     }
     PausePanel(width = 480.dp) {
         PanelTitle("Definir botones")
-        ControllerDiagram(
-            systemId = systemId,
-            buttons = vm.mappingButtons,
-            mapping = vm.retroMapping,
-            onTap = { vm.tapControl(it) },
-            cursor = if (vm.resetFocused) null else vm.mappingCursor,
-        )
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            ControllerDiagram(
+                systemId = systemId,
+                buttons = vm.mappingButtons,
+                mapping = vm.retroMapping,
+                onTap = { vm.tapControl(it) },
+                cursor = if (vm.resetFocused) null else vm.mappingCursor,
+                modifier = Modifier.fillMaxWidth(0.9f), // 90 % del ancho del panel
+            )
+        }
         PauseRow(
             label = "Restablecer valores por defecto",
             highlighted = vm.resetFocused,
