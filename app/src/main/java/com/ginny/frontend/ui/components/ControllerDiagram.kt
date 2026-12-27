@@ -39,7 +39,7 @@ import kotlin.math.abs
  * Configuración > Controles y «Definir botones» dentro del juego.
  *
  * Los controles que activan un botón del sistema se pintan de blanco con su ícono o nombre; los demás quedan negros.
- * Las flechas de la cruceta y de los sticks son el ícono `ic_play` girado. Todo lo de abajo está en las unidades de ese
+ * Las flechas de la cruceta son el ícono `ic_play` girado; las direcciones de los sticks usan `ic_pad_ls_*`/`ic_pad_rs_*`. Todo lo de abajo está en las unidades de ese
  * archivo.
  */
 
@@ -115,6 +115,19 @@ private fun PhysicalControl.arrowButton(): RetroPadButton? = when (this) {
     PhysicalControl.DPAD_LEFT -> RetroPadButton.LEFT
     PhysicalControl.DPAD_RIGHT -> RetroPadButton.RIGHT
     else -> if (stick != null) RetroPadButton.ANALOG else null
+}
+
+/** Ícono de una dirección de stick (anillo con «L» o «R» y un punto en la dirección); null si no es de un stick. */
+private fun stickIconFor(control: PhysicalControl): Int? = when (control) {
+    PhysicalControl.LS_UP -> R.drawable.ic_pad_ls_up
+    PhysicalControl.LS_DOWN -> R.drawable.ic_pad_ls_down
+    PhysicalControl.LS_LEFT -> R.drawable.ic_pad_ls_left
+    PhysicalControl.LS_RIGHT -> R.drawable.ic_pad_ls_right
+    PhysicalControl.RS_UP -> R.drawable.ic_pad_rs_up
+    PhysicalControl.RS_DOWN -> R.drawable.ic_pad_rs_down
+    PhysicalControl.RS_LEFT -> R.drawable.ic_pad_rs_left
+    PhysicalControl.RS_RIGHT -> R.drawable.ic_pad_rs_right
+    else -> null
 }
 
 /** Giro (grados, en el sentido del reloj) del ícono `ic_play`, que apunta a la derecha, para el nombre de una dirección. */
@@ -246,12 +259,15 @@ fun ControllerDiagram(
                 val arrowDirection = spot.control.arrowDegrees()
                 val labelArrow = arrowDegreesForLabel(text)
                 if (arrowDirection != null && (button == null || button == spot.control.arrowButton())) {
-                    // Flecha propia de la cruceta o del stick: el ícono de «play» girado; gris si no hace nada.
+                    // Flecha propia de la cruceta (el ícono de «play» girado) o ícono del stick (anillo con L/R y el punto
+                    // en su dirección); gris si no hace nada.
+                    val stickIcon = stickIconFor(spot.control)
                     Icon(
-                        painter = painterResource(R.drawable.ic_play),
+                        painter = painterResource(stickIcon ?: R.drawable.ic_play),
                         contentDescription = null,
                         tint = if (button == null) Pending else Color.White,
-                        modifier = Modifier.size((ArrowSize * scale).dp).rotate(arrowDirection),
+                        modifier = if (stickIcon != null) Modifier.size((ArrowSize * scale).dp)
+                        else Modifier.size((ArrowSize * scale).dp).rotate(arrowDirection),
                     )
                 } else if (labelArrow != null) {
                     // Un control que activa una dirección distinta de la suya: la flecha de esa dirección.

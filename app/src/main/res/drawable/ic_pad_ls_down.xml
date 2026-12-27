@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde "Iconos del sistema/ic_left_stick_down.svg" (SVG de Illustrator). Para cambiarlo, editar el SVG y regenerar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M84.993,49.996 C84.993,69.325 69.325,84.993 49.996,84.993 C30.668,84.993 15,69.325 15,49.996 C15,30.668 30.668,15 49.996,15 C69.325,15 84.993,30.668 84.993,49.996 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="6.562"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M64.972,84.986 C64.972,93.263 58.263,99.972 49.986,99.972 C41.709,99.972 35,93.263 35,84.986 C35,76.709 41.709,70 49.986,70 C58.263,70 64.972,76.709 64.972,84.986 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M41.865,33.802 C41.865,33.277 42.298,32.86 42.815,32.852 L46.884,32.852 C47.402,32.86 47.834,33.277 47.834,33.802 L47.834,62.032 L57.312,62.032 C57.837,62.032 58.252,62.464 58.262,62.982 L58.262,66.536 C58.252,67.054 57.837,67.486 57.312,67.486 L42.815,67.486 C42.298,67.486 41.865,67.054 41.865,66.536 Z"
+        android:fillColor="#FF000000" />
+</vector>
