@@ -154,27 +154,58 @@ data class RetroPadMapping(
 
         /**
          * Distribución de fábrica de cada sistema, distinta de la posición del mando original: control → botón (null = sin
-         * botón). Va por **posición**, así que vale igual con la distribución Xbox o Nintendo.
-         * NES, Game Boy, Game Boy Color y GBA: A abajo y B a la izquierda; el control de la derecha queda libre.
+         * botón). Va por **posición**, así que vale igual con la distribución Xbox o Nintendo. Es la configuración que
+         * eligió el autor en su dispositivo (leída de sus ajustes, 2026-12-27); los sistemas que no aparecen conservan la
+         * posición del mando original (SNES, Genesis, Master System, Game Gear, Neo Geo, FBNeo, MAME y PS1).
          */
         private fun factoryChanges(systemId: SystemId?): Map<PhysicalControl, RetroPadButton?> = when (systemId) {
-            SystemId.NES, SystemId.GB, SystemId.GBC, SystemId.GBA -> mapOf(
+            // NES, Game Boy, Game Boy Color, GBA y Neo Geo Pocket (B/N y Color): A abajo y B a la izquierda; el control de la
+            // derecha queda libre.
+            SystemId.NES, SystemId.GB, SystemId.GBC, SystemId.GBA, SystemId.NGP, SystemId.NGPC -> mapOf(
                 PhysicalControl.FACE_BOTTOM to RetroPadButton.A,
                 PhysicalControl.FACE_LEFT to RetroPadButton.B,
                 PhysicalControl.FACE_RIGHT to null,
             )
-            // SNES: la misma idea girada un cuarto de vuelta (A abajo, B a la izquierda, Y arriba, X a la derecha).
-            SystemId.SNES -> mapOf(
+            // PC Engine: I abajo, II a la izquierda y III a la derecha (A, B e Y del RetroPad); IV arriba como siempre.
+            SystemId.PCENGINE -> mapOf(
                 PhysicalControl.FACE_BOTTOM to RetroPadButton.A,
                 PhysicalControl.FACE_LEFT to RetroPadButton.B,
-                PhysicalControl.FACE_TOP to RetroPadButton.Y,
-                PhysicalControl.FACE_RIGHT to RetroPadButton.X,
+                PhysicalControl.FACE_RIGHT to RetroPadButton.Y,
             )
-            // Nintendo 64: A abajo y B a la izquierda (B e Y del RetroPad); C arriba y C abajo en los botones de arriba y de la
-            // derecha; R2 sin botón (en este core cambia el modo de los botones C). C izquierda y derecha: el stick derecho.
+            // PICO-8: O a la izquierda y X abajo; nada a la derecha ni arriba.
+            SystemId.PICO8 -> mapOf(
+                PhysicalControl.FACE_LEFT to RetroPadButton.A,
+                PhysicalControl.FACE_RIGHT to null,
+            )
+            // Nintendo 64: A abajo y B a la izquierda (B e Y del RetroPad), los botones C en el stick derecho y nada a la
+            // derecha ni arriba; R2 sin botón (en este core cambia el modo de los botones C).
             SystemId.N64 -> mapOf(
-                PhysicalControl.FACE_TOP to RetroPadButton.C_UP,
-                PhysicalControl.FACE_RIGHT to RetroPadButton.C_DOWN,
+                PhysicalControl.FACE_TOP to null,
+                PhysicalControl.FACE_RIGHT to null,
+                PhysicalControl.R2 to null,
+                PhysicalControl.RS_UP to RetroPadButton.C_UP,
+                PhysicalControl.RS_DOWN to RetroPadButton.C_DOWN,
+                PhysicalControl.RS_LEFT to RetroPadButton.C_LEFT,
+                PhysicalControl.RS_RIGHT to RetroPadButton.C_RIGHT,
+            )
+            // Dreamcast: los gatillos L y R en L1 y R1 (L2 y R2 libres).
+            SystemId.DREAMCAST -> mapOf(
+                PhysicalControl.L1 to RetroPadButton.L2,
+                PhysicalControl.R1 to RetroPadButton.R2,
+                PhysicalControl.L2 to null,
+                PhysicalControl.R2 to null,
+            )
+            // Naomi: los botones 5, 6, 7 y 8 en L1, R1, L2 y R2, en ese orden.
+            SystemId.NAOMI -> mapOf(
+                PhysicalControl.L1 to RetroPadButton.R,
+                PhysicalControl.R1 to RetroPadButton.L,
+                PhysicalControl.L2 to RetroPadButton.R2,
+                PhysicalControl.R2 to RetroPadButton.L2,
+            )
+            // Atomiswave: el botón 5 en L1 (y en R1, que ya lo tenía); L2 y R2 libres.
+            SystemId.ATOMISWAVE -> mapOf(
+                PhysicalControl.L1 to RetroPadButton.R,
+                PhysicalControl.L2 to null,
                 PhysicalControl.R2 to null,
             )
             else -> emptyMap()

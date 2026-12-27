@@ -380,10 +380,14 @@ defecto de cada sistema sigue siendo el de antes (cambiará en la fase 5): para 
   distribución** (Nintendo o Xbox, la misma de Interfaz). Al cambiar la distribución, `SettingsRepository.setButtonLayout`
   reubica por posición todos los `emulation_retropad_*` guardados, así que cada control sigue activando el mismo botón.
   L3 y R3 son botones del RetroPad nuevos (PS1).
-  **Distribución de fábrica por sistema** (`RetroPadMapping.factoryChanges`, por posición, vale en Xbox y Nintendo): NES, Game Boy,
-  Game Boy Color y GBA llevan A abajo y B a la izquierda, con el control de la derecha libre. SNES: lo mismo girado
-  (A abajo, B izquierda, Y arriba, X derecha). «Restablecer» vuelve a ella; el
-  resto de sistemas sigue con la posición del mando original. Lo guardado por el usuario son solo los cambios sobre esa base.
+  **Distribución de fábrica por sistema** (`RetroPadMapping.factoryChanges`, por posición, vale en Xbox y Nintendo). Es la
+  configuración que el autor tenía guardada en su dispositivo (leída de los ajustes el 2026-12-27): NES, Game Boy, Game Boy Color,
+  GBA y Neo Geo Pocket (B/N y Color) llevan A abajo y B a la izquierda, con el control de la derecha libre; PC Engine, I abajo,
+  II a la izquierda y III a la derecha; PICO-8, O a la izquierda y X abajo; N64, A abajo y B a la izquierda, los botones C en las
+  direcciones del stick derecho y nada a la derecha ni arriba; Dreamcast, los gatillos L y R en L1 y R1; Naomi, los botones 5, 6, 7
+  y 8 en L1, R1, L2 y R2; Atomiswave, el botón 5 en L1 y R1. El resto (SNES, Genesis, Master System, Game Gear, Neo Geo, FBNeo,
+  MAME y PS1) sigue con la posición del mando original. «Restablecer» vuelve a esta base. Lo guardado por el usuario son solo
+  los cambios sobre ella.
   PC Engine ofrece el mando de **6 botones**: I = RetroPad A, II = B, III = Y, IV = X, V = L, VI = R, y L2 es «Mode Switch» del core
   (cambia entre 2 y 6 botones durante el juego; ícono `ic_pad_switch`). Los ids salen de las descripciones de entrada de
   Beetle PCE Fast (leídas del `.so`); un juego de 2 botones ignora III a VI.
