@@ -153,7 +153,7 @@ fun arrowDegreesFor(label: String): Float? = arrowDegreesForLabel(label)
 
 /**
  * El ícono de «Iconos del sistema» que corresponde a un nombre de botón de [RetroPadMapping.nativeLabel], o null si no
- * hay (entonces se escribe el texto: Select, Start, Run, Coin, 7, 8…).
+ * hay (entonces se escribe el texto: Select, Start, Run, Coin…).
  */
 fun padIconFor(label: String): Int? = when (label) {
     "A" -> R.drawable.ic_pad_a
@@ -182,6 +182,8 @@ fun padIconFor(label: String): Int? = when (label) {
     "4" -> R.drawable.ic_pad_n4
     "5" -> R.drawable.ic_pad_n5
     "6" -> R.drawable.ic_pad_n6
+    "7" -> R.drawable.ic_pad_n7
+    "8" -> R.drawable.ic_pad_n8
     "✕" -> R.drawable.ic_pad_cross
     "○" -> R.drawable.ic_pad_circle
     "□" -> R.drawable.ic_pad_square
