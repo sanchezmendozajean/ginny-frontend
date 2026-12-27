@@ -25,7 +25,7 @@ import com.ginny.frontend.ui.layout.Content
 import com.ginny.frontend.ui.util.appContainer
 
 /** Cuánto se espera, como máximo, a leer lo guardado de un juego antes de abrir su modal (si tarda más, se abre igual). */
-private const val OpenPreloadTimeoutMs = 700L
+private const val OpenPreloadTimeoutMs = 150L
 
 /** Tiempo con el cursor quieto sobre un juego antes de ir leyendo lo guardado en segundo plano. */
 private const val PrefetchDelayMs = 250L

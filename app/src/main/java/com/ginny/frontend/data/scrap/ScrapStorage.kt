@@ -9,6 +9,7 @@ import com.ginny.frontend.util.SafUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
 
@@ -17,6 +18,14 @@ private const val ASSETS_DIR_NAME = "Assets"
 /** Carpeta de los íconos alternativos de cada juego: `icons-alt/<romFileName>/1.png, 2.png...`. */
 private const val ICON_ALT_DIR_NAME = "icons-alt"
 private const val PART_SUFFIX = ".part"
+
+/** Cuánto vale un índice en memoria antes de volver a listar (por si se cambió la carpeta desde fuera de Ginny). */
+private const val INDEX_TTL_MS = 5 * 60 * 1000L
+
+/** Las carpetas que el modal del juego necesita para mostrarlo. */
+private val INDEXED_FOLDERS = listOf(
+    AssetFolder.METADATA, AssetFolder.BOX_FRONT, AssetFolder.BOX_BACK, AssetFolder.BOX_SPINE, AssetFolder.WHEEL, AssetFolder.VIDEO,
+)
 // "application/octet-stream" y no la del contenido: los proveedores SAF añaden la extensión canónica
 // de la mime al nombre (ver GinnyConfigRepository), y este nombre ya lleva la suya.
 private const val PART_MIME_TYPE = "application/octet-stream"
@@ -43,7 +52,7 @@ class ScrapStorage(
                 ?: return@withContext fatal("no se pudo abrir la carpeta Assets")
             val systemDir = SafUtils.getOrCreateDirectory(assets, systemId.folderName)
                 ?: return@withContext fatal("no se pudo abrir la carpeta de ${systemId.folderName}")
-            ScrapResult.Ok(SystemAssets(context, systemDir))
+            ScrapResult.Ok(SystemAssets(context, systemDir) { invalidate(systemId) })
         }
     }
 
@@ -63,25 +72,73 @@ class ScrapStorage(
      */
     suspend fun readGameAssets(systemId: SystemId, romFileName: String): GameAssets = try {
         withContext(Dispatchers.IO) {
-            val userUri = settings.userFolderUri.first()?.let(Uri::parse) ?: return@withContext GameAssets.EMPTY
-            val root = SafUtils.treeDocument(context, userUri) ?: return@withContext GameAssets.EMPTY
-            val assetsDir = SafUtils.findChild(root, ASSETS_DIR_NAME)?.takeIf { it.isDirectory } ?: return@withContext GameAssets.EMPTY
-            val systemDir = SafUtils.findChild(assetsDir, systemId.folderName)?.takeIf { it.isDirectory }
-                ?: return@withContext GameAssets.EMPTY
-            val system = SystemAssets(context, systemDir)
+            val index = indexFor(systemId) ?: return@withContext GameAssets.EMPTY
+            val key = romFileName.lowercase()
+            fun uriOf(folder: AssetFolder): Uri? {
+                val files = index.folders[folder] ?: return null
+                return folder.extensions.firstNotNullOfOrNull { ext -> files["$key.$ext"] }
+            }
             GameAssets(
-                metadata = system.readMetadata(romFileName),
-                boxFront = system.find(AssetFolder.BOX_FRONT, romFileName)?.uri,
-                boxBack = system.find(AssetFolder.BOX_BACK, romFileName)?.uri,
-                boxSpine = system.find(AssetFolder.BOX_SPINE, romFileName)?.uri,
-                wheel = system.find(AssetFolder.WHEEL, romFileName)?.uri,
-                video = system.find(AssetFolder.VIDEO, romFileName)?.uri,
+                metadata = uriOf(AssetFolder.METADATA)?.let { uri ->
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { it.reader(Charsets.UTF_8).readText() }
+                    }.getOrNull()?.let { GameMetadata.fromJson(it) }
+                },
+                boxFront = uriOf(AssetFolder.BOX_FRONT),
+                boxBack = uriOf(AssetFolder.BOX_BACK),
+                boxSpine = uriOf(AssetFolder.BOX_SPINE),
+                wheel = uriOf(AssetFolder.WHEEL),
+                video = uriOf(AssetFolder.VIDEO),
             )
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         GameAssets.EMPTY // permiso perdido o proveedor SAF caído: se muestra como "sin datos"
+    }
+
+    // ── Índice de lo guardado, en memoria ─────────────────────────────────────────────────────────
+    // Lo que ESDE resuelve cargando una vez el gamelist de cada sistema: aquí, al entrar a un sistema se lista **una vez** cada
+    // carpeta de Assets (nombre → URI) y después buscar lo de un juego es una consulta a un mapa, sin tocar el proveedor SAF.
+
+    private class SystemIndex(val folders: Map<AssetFolder, Map<String, Uri>>, val builtAt: Long)
+
+    private val indexes = java.util.concurrent.ConcurrentHashMap<SystemId, SystemIndex>()
+    private val indexLocks = java.util.concurrent.ConcurrentHashMap<SystemId, kotlinx.coroutines.sync.Mutex>()
+
+    /** Lista de antemano lo guardado de [systemId] (para que leer un juego no espere al proveedor SAF). */
+    suspend fun warmUp(systemId: SystemId) {
+        runCatching { indexFor(systemId) }
+    }
+
+    /** Descarta el índice de [systemId]: se vuelve a listar la próxima vez (lo llama quien escribe o borra archivos). */
+    internal fun invalidate(systemId: SystemId) {
+        indexes.remove(systemId)
+    }
+
+    private suspend fun indexFor(systemId: SystemId): SystemIndex? {
+        indexes[systemId]?.takeIf { System.currentTimeMillis() - it.builtAt < INDEX_TTL_MS }?.let { return it }
+        val lock = indexLocks.getOrPut(systemId) { kotlinx.coroutines.sync.Mutex() }
+        return lock.withLock {
+            indexes[systemId]?.takeIf { System.currentTimeMillis() - it.builtAt < INDEX_TTL_MS }?.let { return@withLock it }
+            withContext(Dispatchers.IO) { buildIndex(systemId) }?.also { indexes[systemId] = it }
+        }
+    }
+
+    private suspend fun buildIndex(systemId: SystemId): SystemIndex? {
+        val userUri = settings.userFolderUri.first()?.let(Uri::parse) ?: return null
+        val root = SafUtils.treeDocument(context, userUri)?.uri ?: return null
+        val assetsDir = FastSaf.findDirectory(context, root, ASSETS_DIR_NAME) ?: return null
+        val systemDir = FastSaf.findDirectory(context, assetsDir, systemId.folderName) ?: return null
+        val children = FastSaf.listChildren(context, systemDir).filter { it.isDirectory }
+        val folders = HashMap<AssetFolder, Map<String, Uri>>()
+        for (folder in INDEXED_FOLDERS) {
+            val dir = children.firstOrNull { it.name.equals(folder.dirName, ignoreCase = true) } ?: continue
+            folders[folder] = FastSaf.listChildren(context, dir.uri)
+                .filter { !it.isDirectory && !it.name.endsWith(PART_SUFFIX, ignoreCase = true) }
+                .associate { it.name.lowercase() to it.uri }
+        }
+        return SystemIndex(folders, System.currentTimeMillis())
     }
 
     private fun fatal(detail: String) = ScrapResult.StorageFailed(detail, fatal = true)
@@ -95,6 +152,8 @@ class ScrapStorage(
 class SystemAssets internal constructor(
     private val context: Context,
     private val systemDir: DocumentFile,
+    /** Avisa de que se escribió o borró algo (el índice en memoria de [ScrapStorage] ya no vale). */
+    private val onChanged: () -> Unit = {},
 ) {
     private class FolderState(val dir: DocumentFile, val files: MutableMap<String, DocumentFile>)
 
@@ -155,6 +214,7 @@ class SystemAssets internal constructor(
                 }
                 state.files[finalName.lowercase()] = part
                 finished = true
+                onChanged()
                 ScrapResult.Ok(part.uri)
             } finally {
                 // También al cancelarse: nunca queda un .part a medias.
@@ -260,6 +320,7 @@ class SystemAssets internal constructor(
                 }
             }
         }
+        if (deleted > 0) onChanged()
         // Y sus íconos alternativos (la carpeta entera).
         alternativesDir(romFileName, create = false)?.let { if (runCatching { it.delete() }.getOrDefault(false)) deleted++ }
         deleted

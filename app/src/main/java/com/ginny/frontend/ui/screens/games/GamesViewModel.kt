@@ -162,6 +162,11 @@ class GamesViewModel(
     suspend fun loadGameAssets(game: GameEntry): com.ginny.frontend.data.scrap.GameAssets =
         container.scrapStorage.readGameAssets(game.systemId, game.romFileName).also { assetsCache[game.favoriteKey()] = it }
 
+    init {
+        // Al entrar a un sistema se lista de antemano lo guardado (cajas, wheels, metadatos): así leer un juego es instantáneo.
+        (scope as? GamesScope.Single)?.let { single -> viewModelScope.launch { container.scrapStorage.warmUp(single.systemId) } }
+    }
+
     // Lo último que se leyó de cada juego. El modal del juego parte de esto para dibujar su contenido completo desde el primer
     // cuadro: leer lo guardado (SAF) tarda, y si el modal esperara a leerlo el contenido y la caja saltarían al llegar.
     private val assetsCache = HashMap<String, com.ginny.frontend.data.scrap.GameAssets>()
