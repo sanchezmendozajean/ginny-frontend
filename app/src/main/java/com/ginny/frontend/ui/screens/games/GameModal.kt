@@ -331,7 +331,8 @@ private fun GameCard(
 
     // Lo guardado del juego (metadatos y caja). Se relee al abrir y cuando termina un scrapeo; mientras
     // tanto se conserva lo anterior para que la caja no desaparezca y vuelva a aparecer.
-    var assets by remember(game) { mutableStateOf<GameAssets?>(null) }
+    // Parte de lo leído antes de abrir el modal (ver GamesViewModel.preloadAssets): el contenido sale completo en el primer cuadro.
+    var assets by remember(game) { mutableStateOf(viewModel.cachedAssets(game)) }
     LaunchedEffect(game, scrapping) {
         val loaded = viewModel.loadGameAssets(game)
         assets = loaded

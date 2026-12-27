@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,6 +39,9 @@ private val SideBySideMinWidth = 560.dp
 
 /** Duración del fundido entre la caja y el video (y de vuelta). */
 private const val VideoFadeMs = 450
+
+/** Duración del fundido con el que aparece la caja cuando termina de cargar. */
+private const val BoxAppearMs = 350
 
 /** Qué parte del ancho ocupa la caja cuando va a la derecha. */
 private const val BoxWidthFraction = 0.38f
@@ -100,7 +107,13 @@ internal fun GameSideBox(assets: GameAssets, modifier: Modifier, spinTrigger: In
     when {
         textures == null -> Spacer(modifier)
         textures.isEmpty -> Unit // había archivos pero no se pudieron leer
-        else -> GameBox3D(textures, modifier, spinTrigger)
+        else -> {
+            // Las texturas se decodifican en segundo plano: la caja aparece con un fundido en el lugar ya reservado.
+            var appeared by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { appeared = true }
+            val appear by animateFloatAsState(if (appeared) 1f else 0f, tween(BoxAppearMs), label = "boxAppear")
+            GameBox3D(textures, modifier.graphicsLayer { alpha = appear }, spinTrigger)
+        }
     }
 }
 

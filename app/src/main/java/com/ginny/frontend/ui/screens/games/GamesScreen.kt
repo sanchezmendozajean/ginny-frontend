@@ -9,7 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,6 +23,12 @@ import com.ginny.frontend.data.model.GameEntry
 import com.ginny.frontend.ui.components.game.GridEntry
 import com.ginny.frontend.ui.layout.Content
 import com.ginny.frontend.ui.util.appContainer
+
+/** Cuánto se espera, como máximo, a leer lo guardado de un juego antes de abrir su modal (si tarda más, se abre igual). */
+private const val OpenPreloadTimeoutMs = 700L
+
+/** Tiempo con el cursor quieto sobre un juego antes de ir leyendo lo guardado en segundo plano. */
+private const val PrefetchDelayMs = 250L
 
 /**
  * Pantalla de Juegos: los juegos de un sistema (o los Favoritos de todos), en orden alfabético,
@@ -52,6 +62,15 @@ fun GamesScreen(
     val loading by viewModel.isScanning.collectAsState()    // true hasta leer el escaneo guardado
     val rows by viewModel.gridRows.collectAsState()
     val buttonMapping by viewModel.buttonMapping.collectAsState()
+
+    val openScope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
+    // Con el cursor quieto sobre un juego se va leyendo lo guardado, así que al abrirlo casi siempre ya está listo.
+    LaunchedEffect(viewModel.focusedIndex, games) {
+        val game = games.getOrNull(viewModel.focusedIndex) ?: return@LaunchedEffect
+        delay(PrefetchDelayMs)
+        viewModel.preloadAssets(game)
+    }
 
     val currentOnCountChanged by rememberUpdatedState(onCountChanged)
     LaunchedEffect(games.size, loading) { currentOnCountChanged(if (loading) null else games.size) }
@@ -104,7 +123,22 @@ fun GamesScreen(
         buttonMapping = buttonMapping,
         activateSound = { it.playOpenModalSound() },
         // Abrir un juego: muestra su modal (Jugar, emulador, favorito…).
-        onActivate = { entry -> games.firstOrNull { it.romUri.toString() == entry.key }?.let(onOpenGame) },
+        onActivate = { entry ->
+            games.firstOrNull { it.romUri.toString() == entry.key }?.let { game ->
+                // Se lee lo guardado del juego antes de abrir su modal, para que se abra completo y su contenido no salte.
+                if (!opening) {
+                    opening = true
+                    openScope.launch {
+                        try {
+                            withTimeoutOrNull(OpenPreloadTimeoutMs) { viewModel.preloadAssets(game) }
+                        } finally {
+                            opening = false
+                        }
+                        onOpenGame(game)
+                    }
+                }
+            }
+        },
         loading = loading,
         active = active,
         modifier = modifier,

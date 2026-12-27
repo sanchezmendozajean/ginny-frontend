@@ -160,7 +160,19 @@ class GamesViewModel(
      */
     /** Lo guardado del juego que se muestra en su modal: metadatos y texturas de la caja. */
     suspend fun loadGameAssets(game: GameEntry): com.ginny.frontend.data.scrap.GameAssets =
-        container.scrapStorage.readGameAssets(game.systemId, game.romFileName)
+        container.scrapStorage.readGameAssets(game.systemId, game.romFileName).also { assetsCache[game.favoriteKey()] = it }
+
+    // Lo último que se leyó de cada juego. El modal del juego parte de esto para dibujar su contenido completo desde el primer
+    // cuadro: leer lo guardado (SAF) tarda, y si el modal esperara a leerlo el contenido y la caja saltarían al llegar.
+    private val assetsCache = HashMap<String, com.ginny.frontend.data.scrap.GameAssets>()
+
+    /** Lo guardado del juego que ya se leyó, o null si aún no se ha leído. */
+    fun cachedAssets(game: GameEntry): com.ginny.frontend.data.scrap.GameAssets? = assetsCache[game.favoriteKey()]
+
+    /** Lee (de nuevo) lo guardado del juego para que el modal lo tenga listo al abrirse. */
+    suspend fun preloadAssets(game: GameEntry) {
+        loadGameAssets(game)
+    }
 
     suspend fun deleteGame(context: Context, game: GameEntry): Boolean {
         val romUri = settingsRepository.romFolderUri.first()?.let(Uri::parse)
@@ -180,6 +192,7 @@ class GamesViewModel(
             }
             // Lo que descargó el scrapper (wheel, cajas, video, metadatos) también se va con el juego.
             container.scrapStorage.deleteGameAssets(game.systemId, game.romFileName)
+            assetsCache.remove(game.favoriteKey())
             container.gameIndexRepository.deleteGame(game)
             container.settingsRepository.setFavorite(game, false)
             container.configRepository.requestSync()
