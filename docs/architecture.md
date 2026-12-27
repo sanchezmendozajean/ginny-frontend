@@ -664,3 +664,5 @@ las APIs reales: [plan-scrapper.md](plan-scrapper.md). Todo vive en `data/scrap/
 >   botones del sistema (más «Analógico» en un stick y «Ninguno») y «Restablecer» queda debajo del dibujo. Se quitó la asignación «pulsa
 >   la tecla» con cuenta regresiva.
 > - Sin compilar ni probar en el dispositivo.
+
+> **Íconos de stick en Controles (2026-12-27):** las direcciones de los sticks usan la familia `ic_left_stick_*` / `ic_right_stick_*` (anillo con «L» o «R» y un punto en la dirección), convertida a `ic_pad_ls_*` / `ic_pad_rs_*`. La cruceta sigue con `ic_play` girado. Gris si el stick no se usa en el sistema; blanco si activa su dirección.
